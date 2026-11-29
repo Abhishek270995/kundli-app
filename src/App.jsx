@@ -23,6 +23,7 @@ import {
   getPlanetLifeImpactBreakdown,
   HOUSE_TITLES
 } from "./planetaryAnalysisEngine";
+import { Analytics } from '@vercel/analytics/react';
 import { Icons } from "./components/Icons";
 import { Analytics, trackJyotishEvent } from "./analytics";
 import AstrologyToolsHub from "./components/AstrologyToolsHub";
@@ -10296,6 +10297,7 @@ export default function App() {
         )}
 
       </main>
+      <Analytics />
     </div>
   );
 }
