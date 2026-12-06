@@ -8135,6 +8135,343 @@ export default function App() {
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
                           {[
+                            { key: "mental", icon: "🧠", data: milanResult.dimensions.mental },
+                            { key: "physical", icon: "💖", data: milanResult.dimensions.physical },
+                            { key: "family", icon: "🏡", data: milanResult.dimensions.family },
+                            { key: "genetic", icon: "🧬", data: milanResult.dimensions.genetic },
+                          ].map(item => (
+                            <div key={item.key} style={{ background: "rgba(18,12,38,0.6)", border: "1px solid rgba(212,175,55,0.18)", borderRadius: 10, padding: "14px 16px" }}>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                                <span style={{ fontSize: 13, fontWeight: 700, color: "#FDE68A", display: "flex", alignItems: "center", gap: 6 }}>
+                                  <span>{item.icon}</span> {hi ? item.data.titleHi : item.data.title}
+                                </span>
+                                <span style={{ fontSize: 14, fontWeight: 800, color: item.data.score >= 70 ? "#34D399" : item.data.score >= 50 ? "#FBBF24" : "#F87171" }}>
+                                  {item.data.score}%
+                                </span>
+                              </div>
+                              <div style={{ width: "100%", height: 6, background: "rgba(255,255,255,0.1)", borderRadius: 3, overflow: "hidden", marginBottom: 8 }}>
+                                <div
+                                  style={{
+                                    width: `${item.data.score}%`,
+                                    height: "100%",
+                                    background: item.data.score >= 70 ? "linear-gradient(90deg, #10B981, #34D399)" : item.data.score >= 50 ? "linear-gradient(90deg, #F59E0B, #FBBF24)" : "linear-gradient(90deg, #EF4444, #F87171)",
+                                    borderRadius: 3,
+                                    transition: "width 0.6s ease"
+                                  }}
+                                />
+                              </div>
+                              <div style={{ fontSize: 11.5, color: "rgba(241,231,208,0.75)", display: "flex", justifyContent: "space-between" }}>
+                                <span>{hi ? "श्रेणी:" : "Status:"}</span>
+                                <span style={{ fontWeight: 700, color: item.data.score >= 70 ? "#34D399" : item.data.score >= 50 ? "#FDE68A" : "#FCA5A5" }}>
+                                  {hi ? item.data.ratingHi : item.data.rating}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 2. Key Positive Points & Astrological Pillars */}
+                    {milanResult.strengths && milanResult.strengths.length > 0 && (
+                      <div style={{ background: "rgba(16, 185, 129, 0.05)", border: "1px solid rgba(16, 185, 129, 0.35)", borderRadius: 12, padding: "20px 22px", marginBottom: 20 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#34D399", fontSize: 15, fontWeight: 800, marginBottom: 14 }}>
+                          <span style={{ fontSize: 18 }}>🌟</span> {hi ? "सकारात्मक शक्तियां एवं शुभ योग (Key Match Strengths)" : "Key Match Strengths & Auspicious Alignments"}
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 12 }}>
+                          {milanResult.strengths.map((str, sIdx) => (
+                            <div key={sIdx} style={{ background: "rgba(11, 8, 25, 0.75)", border: "1px solid rgba(16, 185, 129, 0.25)", borderRadius: 10, padding: "14px 16px" }}>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 6 }}>
+                                <div style={{ fontSize: 13.5, fontWeight: 800, color: "#FDE68A", display: "flex", alignItems: "center", gap: 6 }}>
+                                  <span>{str.icon}</span> {hi ? str.titleHi : str.title}
+                                </div>
+                                <span style={{ fontSize: 11, background: "rgba(52, 211, 153, 0.15)", color: "#34D399", border: "1px solid rgba(52, 211, 153, 0.3)", borderRadius: 6, padding: "2px 8px", fontWeight: 700, whiteSpace: "nowrap" }}>
+                                  {str.koota}
+                                </span>
+                              </div>
+                              <p style={{ fontSize: 12.5, color: "rgba(241,231,208,0.85)", lineHeight: 1.6, margin: 0 }}>
+                                {hi ? str.descHi : str.desc}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 3. Critical Checkpoints & Sensitive Friction Points */}
+                    {milanResult.criticalPoints && milanResult.criticalPoints.length > 0 && (
+                      <div style={{ background: "rgba(245, 158, 11, 0.05)", border: "1px solid rgba(245, 158, 11, 0.35)", borderRadius: 12, padding: "20px 22px", marginBottom: 20 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#FBBF24", fontSize: 15, fontWeight: 800, marginBottom: 14 }}>
+                          <span style={{ fontSize: 18 }}>⚠️</span> {hi ? "संवेदनशील बिंदु एवं गहराई से विश्लेषण (Critical Checkpoints)" : "Critical Checkpoints & Sensitive Friction Points"}
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                          {milanResult.criticalPoints.map((crit, cIdx) => (
+                            <div key={cIdx} style={{ background: "rgba(11, 8, 25, 0.75)", border: "1px solid rgba(245, 158, 11, 0.25)", borderRadius: 10, padding: "16px 18px" }}>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
+                                <div style={{ fontSize: 14, fontWeight: 800, color: "#FDE68A", display: "flex", alignItems: "center", gap: 6 }}>
+                                  <span>{crit.icon}</span> {hi ? crit.titleHi : crit.title}
+                                </div>
+                                <span style={{ fontSize: 11, background: crit.severity === "low" ? "rgba(52, 211, 153, 0.15)" : "rgba(245, 158, 11, 0.15)", color: crit.severity === "low" ? "#34D399" : "#FBBF24", border: `1px solid ${crit.severity === "low" ? "rgba(52, 211, 153, 0.3)" : "rgba(245, 158, 11, 0.3)"}`, borderRadius: 6, padding: "2px 8px", fontWeight: 700 }}>
+                                  {crit.koota}
+                                </span>
+                              </div>
+
+                              <div style={{ fontSize: 13, color: "rgba(241,231,208,0.88)", lineHeight: 1.6, marginBottom: (crit.parihara || crit.advice) ? 10 : 0 }}>
+                                <b>{hi ? "ज्योतिषीय प्रभाव:" : "Astrological Context:"}</b> {hi ? crit.analysisHi : crit.analysis}
+                              </div>
+
+                              {crit.parihara && (
+                                <div style={{ background: "rgba(52, 211, 153, 0.1)", border: "1px dashed rgba(52, 211, 153, 0.4)", borderRadius: 8, padding: "8px 12px", fontSize: 12.5, color: "#A7F3D0", marginBottom: 10, display: "flex", alignItems: "center", gap: 8 }}>
+                                  <span style={{ fontSize: 16 }}>🛡️</span>
+                                  <span>{hi ? crit.pariharaHi : crit.parihara}</span>
+                                </div>
+                              )}
+
+                              {crit.advice && (
+                                <div style={{ background: "rgba(245, 158, 11, 0.08)", border: "1px solid rgba(245, 158, 11, 0.2)", borderRadius: 8, padding: "8px 12px", fontSize: 12.5, color: "#FDE68A", display: "flex", alignItems: "flex-start", gap: 8 }}>
+                                  <span style={{ fontSize: 14 }}>💡</span>
+                                  <span><b>{hi ? "सुलझाने का सूत्र:" : "Harmonization Key:"}</b> {hi ? crit.adviceHi : crit.advice}</span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 4. Vedic Harmonization Remedies & Sutras */}
+                    {milanResult.remedies && milanResult.remedies.length > 0 && (
+                      <div style={{ background: "rgba(139, 92, 246, 0.05)", border: "1px solid rgba(139, 92, 246, 0.3)", borderRadius: 12, padding: "20px 22px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#C4B5FD", fontSize: 15, fontWeight: 800, marginBottom: 14 }}>
+                          <span style={{ fontSize: 18 }}>🛡️</span> {hi ? "वैदिक शांति उपाय एवं दांपत्य सुख सूत्र (Harmonization Protocol)" : "Vedic Harmonization Protocol & Practical Sutras"}
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+                          {milanResult.remedies.map((rem, rIdx) => (
+                            <div key={rIdx} style={{ background: "rgba(11, 8, 25, 0.75)", border: "1px solid rgba(139, 92, 246, 0.25)", borderRadius: 10, padding: "14px 16px" }}>
+                              <div style={{ fontSize: 13.5, fontWeight: 800, color: "#FDE68A", display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                                <span>{rem.icon}</span> {hi ? rem.titleHi : rem.title}
+                              </div>
+                              <p style={{ fontSize: 12.5, color: "rgba(241,231,208,0.85)", lineHeight: 1.65, margin: 0 }}>
+                                {hi ? rem.descHi : rem.desc}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Milan Share & Branded Attribution Banner */}
+                    <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid rgba(212,175,55,0.25)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+                      <button
+                        type="button"
+                        onClick={() => handleShareWhatsApp("milan")}
+                        style={{
+                          background: "linear-gradient(90deg, #25D366, #128C7E)",
+                          border: "none",
+                          color: "#FFFFFF",
+                          padding: "10px 20px",
+                          borderRadius: 8,
+                          fontSize: 13.5,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                          boxShadow: "0 3px 12px rgba(37,211,102,0.3)",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 7
+                        }}
+                      >
+                        <span>💬</span> {hi ? "व्हाट्सएप पर मिलान साझा करें" : "Share Match on WhatsApp"}
+                      </button>
+
+                      <div style={{ fontSize: 11.5, color: "rgba(243,211,122,0.95)" }}>
+                        Generated 100% Free at{" "}
+                        <a
+                          href="https://www.jyotishparamash.com/?utm_source=dossier_pdf&utm_medium=referral&utm_campaign=kundli_share"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: "#F59E0B", fontWeight: 800, textDecoration: "underline" }}
+                        >
+                          Jyotish Paramarsh (www.jyotishparamash.com)
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── TAB 5: 1-ON-1 ASTROLOGER CONSULTATION (COMING SOON) ── */}
+            {tab === "consult" && (
+              <div className="glass-card" style={{ padding: "38px 28px", marginBottom: 20, textAlign: "center" }}>
+                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(245,158,11,0.15)", border: "1px solid rgba(245,158,11,0.35)", borderRadius: 20, padding: "5px 14px", color: "#FDE68A", fontSize: 12, fontWeight: 800, marginBottom: 16 }}>
+                  <span>⏳</span> {hi ? "जल्द आ रहा है · COMING SOON" : "COMING SOON · PRIORITY LAUNCH"}
+                </div>
+
+                <div style={{ fontSize: 48, marginBottom: 12 }}>🔮</div>
+                <h3 style={{ color: "#F3D37A", fontSize: 22, fontWeight: 800, marginBottom: 10 }}>
+                  {hi ? "1-on-1 प्रमाणित ज्योतिषी परामर्श सेवा" : "1-on-1 Certified Astrologer Consultation"}
+                </h3>
+                <p style={{ color: "rgba(241,231,208,0.85)", fontSize: 14, maxWidth: 560, margin: "0 auto 26px", lineHeight: 1.75 }}>
+                  {hi 
+                    ? "हम वर्तमान में उच्च योग्यता प्राप्त, अनुभवी एवं प्रामाणिक वैदिक विद्वानों को जोड़ रहे हैं। शीघ्र ही आप करियर, विवाह, स्वास्थ्य एवं व्यक्तिगत प्रश्नों पर सीधे ईमेल व वीडियो परामर्श प्राप्त कर सकेंगे।" 
+                    : "We are currently curating and verifying top-tier Vedic Astrologers and PhD scholars. Direct private 1-on-1 consultations for Career, Marriage & Life Guidance will be live shortly."}
+                </p>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14, maxWidth: 720, margin: "0 auto 28px", textAlign: "left" }}>
+                  {[
+                    { icon: "🛡️", title: hi ? "100% गोपनीय व सुरक्षित" : "100% Confidential", desc: hi ? "निजी परामर्श और पूर्ण गोपनीयता" : "Private & encrypted discussions" },
+                    { icon: "📜", title: hi ? "सटीक पराशरी गणना" : "Parashari Principles", desc: hi ? "प्रामाणिक शास्त्रीय पद्धति" : "Classical Vedic astrological analysis" },
+                    { icon: "✉️", title: hi ? "ईमेल व ऑडियो परामर्श" : "Direct Email & Audio Booking", desc: hi ? "सुविधाजनक स्लॉट व त्वरित ईमेल उत्तर" : "Priority scheduling & direct email support" },
+                  ].map((feat, idx) => (
+                    <div key={idx} style={{ background: "rgba(11,8,25,0.7)", border: "1px solid rgba(212,175,55,0.2)", borderRadius: 10, padding: 16 }}>
+                      <div style={{ fontSize: 22, marginBottom: 6 }}>{feat.icon}</div>
+                      <div style={{ color: "#FDE68A", fontSize: 13.5, fontWeight: 800 }}>{feat.title}</div>
+                      <div style={{ color: "rgba(241,231,208,0.75)", fontSize: 12.5, marginTop: 3 }}>{feat.desc}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+                  <a
+                    href={`mailto:teamjyotishparamarsh@gmail.com?subject=${encodeURIComponent("Priority Waitlist for 1-on-1 Vedic Astrologer Consultation")}&body=${encodeURIComponent("Namaste Team Jyotish Paramarsh,\n\nI would like to join the Priority Waitlist for 1-on-1 Vedic Astrologer Consultation on Jyotish Paramarsh.\n\nPlease notify me when booking slots open.\n\nThank you!")}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackJyotishEvent("dakshina_initiated", { region_tab: "consultation_waitlist", amount: "email_waitlist" })}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      background: "linear-gradient(90deg, #F59E0B, #D97706)",
+                      color: "#0F0A1E",
+                      padding: "14px 28px",
+                      borderRadius: 10,
+                      fontSize: 14.5,
+                      fontWeight: 800,
+                      textDecoration: "none",
+                      boxShadow: "0 4px 16px rgba(245,158,11,0.3)"
+                    }}
+                  >
+                    <span>✉️</span> {hi ? "प्राथमिकता प्रतीक्षा सूची में जुड़ें (Email Waitlist)" : "Join Priority Waitlist via Email"}
+                  </a>
+
+                  <div style={{ fontSize: 13, color: "rgba(243, 211, 122, 0.9)", display: "flex", alignItems: "center", gap: 6 }}>
+                    <span>📧</span>
+                    <span>{hi ? "सीधे संपर्क करें:" : "Direct Astrologer Inquiries:"}</span>
+                    <a href="mailto:teamjyotishparamarsh@gmail.com" style={{ color: "#FDE68A", fontWeight: 700, textDecoration: "underline" }}>
+                      teamjyotishparamarsh@gmail.com
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── TAB 6: VEDIC STORE & CERTIFIED REMEDIES (COMING SOON) ── */}
+            {tab === "store" && (
+              <div className="glass-card" style={{ padding: "30px 26px", marginBottom: 20 }}>
+                {/* Photographic Banner */}
+                <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", marginBottom: 24, height: 160, boxShadow: "0 4px 20px rgba(0,0,0,0.5)" }}>
+                  <img src="/images/feature_gemstones.jpg" alt="Certified Vedic Gemstones and Rudraksha" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to right, rgba(15,10,32,0.92) 20%, rgba(15,10,32,0.65) 60%, transparent 100%)", display: "flex", alignItems: "center", padding: "0 24px" }}>
+                    <div>
+                      <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(245,158,11,0.25)", border: "1px solid rgba(245,158,11,0.5)", borderRadius: 20, padding: "3px 12px", color: "#FDE68A", fontSize: 11, fontWeight: 800, marginBottom: 8 }}>
+                        <Icons.Clock size={12} color="#FDE68A" /> {hi ? "स्टोर जल्द उपलब्ध होगा · VENDOR ONBOARDING IN PROGRESS" : "STORE COMING SOON · CERTIFIED VENDOR ONBOARDING"}
+                      </div>
+                      <h2 style={{ color: "#FFF", fontSize: 20, fontWeight: 800, margin: "0 0 4px" }}>
+                        {hi ? "आपकी कुंडली के अनुकूल निर्धारित रत्न एवं सिद्ध उपाय" : "Prescribed Gemstones & Astrological Remedies"}
+                      </h2>
+                      <div style={{ color: "#FDE68A", fontSize: 12.5, fontWeight: 600 }}>
+                        {hi ? `आपके लग्न (${result.lagnaSign}) के अनुसार शास्त्रीय ज्योतिषीय विश्लेषण` : `Astrological prescription tailored specifically for your ${result.lagnaSign} Lagna`}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+                  {/* Prescribed Gemstone */}
+                  <div style={{ background: "rgba(15,10,32,0.85)", border: "1px solid rgba(212,175,55,0.25)", borderRadius: 14, padding: "22px 20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <span style={{ fontSize: 32 }}>💍</span>
+                      <div style={{ color: "#FDE68A", fontSize: 12, fontWeight: 800, marginTop: 4 }}>PRESCRIBED LUCKY GEMSTONE</div>
+                      <h4 style={{ color: "#F3D37A", fontSize: 17, fontWeight: 800 }}>{result.gemObj.gem}</h4>
+                      <p style={{ color: "rgba(241,231,208,0.85)", fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>
+                        Certified natural, unheated gemstone recommended to strengthen your {result.lagnaSign} Lagna and enhance vitality & success.
+                      </p>
+                    </div>
+                    <div style={{ marginTop: 18, borderTop: "1px solid rgba(212,175,55,0.15)", paddingTop: 14 }}>
+                      <div style={{ background: "rgba(245,158,11,0.08)", border: "1px dashed rgba(245,158,11,0.3)", borderRadius: 8, padding: "10px 14px", textAlign: "center", color: "#FDE68A", fontSize: 12.5, fontWeight: 700 }}>
+                        ⏳ {hi ? "प्रमाणित लैब रत्न स्टोर (जल्द शुरू)" : "Lab Certified Gemstone Store (Coming Soon)"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Energized Rudraksha */}
+                  <div style={{ background: "rgba(15,10,32,0.85)", border: "1px solid rgba(212,175,55,0.25)", borderRadius: 14, padding: "22px 20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <span style={{ fontSize: 32 }}>📿</span>
+                      <div style={{ color: "#FDE68A", fontSize: 12, fontWeight: 800, marginTop: 4 }}>SACRED ENERGIZED RUDRAKSHA</div>
+                      <h4 style={{ color: "#F3D37A", fontSize: 17, fontWeight: 800 }}>{result.rudraksha}</h4>
+                      <p style={{ color: "rgba(241,231,208,0.85)", fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>
+                        Consecrated with sacred Vedic Beej Mantras for mental clarity, spiritual protection, and planetary peace.
+                      </p>
+                    </div>
+                    <div style={{ marginTop: 18, borderTop: "1px solid rgba(212,175,55,0.15)", paddingTop: 14 }}>
+                      <div style={{ background: "rgba(245,158,11,0.08)", border: "1px dashed rgba(245,158,11,0.3)", borderRadius: 8, padding: "10px 14px", textAlign: "center", color: "#FDE68A", fontSize: 12.5, fontWeight: 700 }}>
+                        ⏳ {hi ? "सिद्ध रुद्राक्ष स्टोर (जल्द शुरू)" : "Energized Rudraksha Store (Coming Soon)"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Navagraha Yantra */}
+                  <div style={{ background: "rgba(15,10,32,0.85)", border: "1px solid rgba(212,175,55,0.25)", borderRadius: 14, padding: "22px 20px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <span style={{ fontSize: 32 }}>🔯</span>
+                      <div style={{ color: "#FDE68A", fontSize: 12, fontWeight: 800, marginTop: 4 }}>COPPER NAVAGRAHA YANTRA</div>
+                      <h4 style={{ color: "#F3D37A", fontSize: 17, fontWeight: 800 }}>Shree Sampoorna Navagraha Yantra</h4>
+                      <p style={{ color: "rgba(241,231,208,0.85)", fontSize: 13, marginTop: 6, lineHeight: 1.6 }}>
+                        Pure copper geometric plate to balance planetary doshas in your residence or workspace.
+                      </p>
+                    </div>
+                    <div style={{ marginTop: 18, borderTop: "1px solid rgba(212,175,55,0.15)", paddingTop: 14 }}>
+                      <div style={{ background: "rgba(245,158,11,0.08)", border: "1px dashed rgba(245,158,11,0.3)", borderRadius: 8, padding: "10px 14px", textAlign: "center", color: "#FDE68A", fontSize: 12.5, fontWeight: 700 }}>
+                        ⏳ {hi ? "वैदिक यंत्र स्टोर (जल्द शुरू)" : "Sacred Yantra Store (Coming Soon)"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── TAB 7: PLANETS & COMPREHENSIVE LIFE IMPACT ANALYSIS ── */}
+            {tab === "planets" && (() => {
+              const getPlanetStrength = (status = "") => {
+                if (status.includes("Exalted") || status.includes("उच्च")) return { pct: 96, label: hi ? "उच्च (सर्वश्रेष्ठ)" : "Exalted (Supreme)", color: "#10B981", glow: "rgba(16,185,129,0.5)" };
+                if (status.includes("Moolatrikona") || status.includes("मूलत्रिकोण")) return { pct: 90, label: hi ? "मूलत्रिकोण (अति बली)" : "Moolatrikona (Very Strong)", color: "#F59E0B", glow: "rgba(245,158,11,0.5)" };
+                if (status.includes("Own") || status.includes("स्वगृही") || status.includes("स्वराशि")) return { pct: 84, label: hi ? "स्वगृही (शक्तिशाली)" : "Own Sign (Strong)", color: "#FBBF24", glow: "rgba(251,191,36,0.5)" };
+                if (status.includes("Great Friend") || status.includes("अधिमित्र")) return { pct: 76, label: hi ? "अधिमित्र (शुभ)" : "Great Friend (Benefic)", color: "#60A5FA", glow: "rgba(96,165,250,0.5)" };
+                if (status.includes("Friendly") || status.includes("मित्र")) return { pct: 68, label: hi ? "मित्र राशि (सकारात्मक)" : "Friendly (Positive)", color: "#38BDF8", glow: "rgba(56,189,248,0.5)" };
+                if (status.includes("Neutral") || status.includes("सम")) return { pct: 52, label: hi ? "सम राशि (संतुलित)" : "Neutral (Balanced)", color: "#FDE68A", glow: "rgba(253,230,138,0.4)" };
+                if (status.includes("Enemy") || status.includes("शत्रु") || status.includes("अधिशत्रु")) return { pct: 36, label: hi ? "शत्रु राशि (चुनौतीपूर्ण)" : "Enemy (Challenging)", color: "#FB923C", glow: "rgba(251,146,60,0.4)" };
+                if (status.includes("Debilitated") || status.includes("नीच")) return { pct: 22, label: hi ? "नीच राशि (अशुभ/कमजोर)" : "Debilitated (Afflicted)", color: "#F87171", glow: "rgba(248,113,113,0.5)" };
+                return { pct: 55, label: hi ? "सामान्य (सक्रिय)" : "Active", color: "#F3D37A", glow: "rgba(243,211,122,0.3)" };
+              };
+
+              let exaltedCount = 0;
+              let strongCount = 0;
+              let debilitatedCount = 0;
+              let yuvaCount = 0;
+
+              // Build resilient planetHouseMap
+              const pMap = result.planetHouseMap || PLANETS.reduce((acc, p) => {
+                if (result.planetData?.[p.name]?.house) acc[p.name] = result.planetData[p.name].house;
+                return acc;
+              }, {});
+
+              // Detect all active planetary conjunctions
+              const conjunctions = detectPlanetaryConjunctions(pMap, result.planetData, lang);
+
+              PLANETS.forEach(p => {
+                const pd = result.planetData?.[p.name] || {};
+                const st = pd.status || "";
                 if (st.includes("Exalted") || st.includes("उच्च")) exaltedCount++;
                 else if (st.includes("Own") || st.includes("Moolatrikona") || st.includes("स्वगृही") || st.includes("मूलत्रिकोण") || st.includes("Friend") || st.includes("मित्र")) strongCount++;
                 else if (st.includes("Debilitated") || st.includes("नीच")) debilitatedCount++;
