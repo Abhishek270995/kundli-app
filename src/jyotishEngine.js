@@ -18,6 +18,7 @@ import {
   calculateCurrentGochara
 } from "./vedicComprehensiveEngine.js";
 import { calculateAtmakarakaAnalysis } from "./atmakarakaEngine.js";
+import { calculateNadiMarriagePrediction } from "./nadiJyotishEngine.js";
 
 /* -------------------------------------------------------------
    ZODIAC SIGNS & NAKSHATRAS
@@ -1151,12 +1152,15 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
 
   const marriagePrediction = calculateMarriagePrediction({
     name,
+    gender,
     dob,
     lagnaSign: ascSign.name,
     rashiSign: moonSign.name,
     lang,
     planetData,
-    houses
+    houses,
+    planets,
+    ascSignIdx
   });
 
   const careerPrediction = calculateCareerPrediction({
@@ -1261,6 +1265,7 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     planetHouseMap,
     annualTransit,
     marriagePrediction,
+    nadiMarriage: marriagePrediction?.nadiPrediction || null,
     careerPrediction,
     // ── Newly Integrated 10 Modules ──
     astronomicalSummary,
@@ -1282,7 +1287,7 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
 /* -------------------------------------------------------------
    MARRIAGE AGE, TIMING & SPOUSE PREDICTION ENGINE
 ------------------------------------------------------------- */
-export function calculateMarriagePrediction({ name, dob, lagnaSign = "Aries", rashiSign = "Aries", lang = "en", planetData = null, houses = null }) {
+export function calculateMarriagePrediction({ name, gender = "male", dob, lagnaSign = "Aries", rashiSign = "Aries", lang = "en", planetData = null, houses = null, planets = null, ascSignIdx = null }) {
   const isHi = lang === "hi";
   const birthDate = new Date(dob || "1998-01-01");
   const birthYear = isNaN(birthDate.getFullYear()) ? 1998 : birthDate.getFullYear();
@@ -1600,22 +1605,58 @@ export function calculateMarriagePrediction({ name, dob, lagnaSign = "Aries", ra
     sacredRemedy: isHi ? sacredRemedyHi : sacredRemedyEn
   };
 
+  // Compute Authentic Nadi Jyotish Shastra (Bhrigu Nandi Nadi) Marriage Prediction
+  let resolvedPlanets = planets;
+  if (!resolvedPlanets && planetData) {
+    resolvedPlanets = {};
+    Object.entries(planetData).forEach(([pName, pObj]) => {
+      if (pObj?.totalDegree !== undefined) {
+        resolvedPlanets[pName] = parseFloat(pObj.totalDegree) || 0;
+      }
+    });
+  }
+  const nadiPrediction = resolvedPlanets
+    ? calculateNadiMarriagePrediction({
+        name,
+        gender,
+        dob,
+        planets: resolvedPlanets,
+        planetData,
+        ascSignIdx: ascSignIdx !== null ? ascSignIdx : lagnaIndex,
+        lang
+      })
+    : null;
+
+  const finalPrimaryWindow = nadiPrediction?.exactWindows?.[0]
+    ? (isHi ? nadiPrediction.exactWindows[0].rangeHi : nadiPrediction.exactWindows[0].rangeEn)
+    : primaryWindow;
+  const finalSecondaryWindow = nadiPrediction?.exactWindows?.[1]
+    ? (isHi ? nadiPrediction.exactWindows[1].rangeHi : nadiPrediction.exactWindows[1].rangeEn)
+    : secondaryWindow;
+  const finalPeakMonths = nadiPrediction?.topWindow
+    ? (isHi ? nadiPrediction.topWindow.peakSubMonthsHi : nadiPrediction.topWindow.peakSubMonthsEn)
+    : peakMonths;
+  const finalSpouseDirection = nadiPrediction?.spouseProfile?.direction || spouseDirection;
+  const finalSpouseProfession = nadiPrediction?.spouseProfile?.profession || spouseProfession;
+  const finalSpousePersonality = nadiPrediction?.spouseProfile?.traits || spousePersonality;
+
   return {
     ageRange,
     timingPhase: isHi ? timingPhaseHi : timingPhaseEn,
-    probabilityScore: Math.min(96, 82 + (seed % 14)),
-    primaryWindow,
-    secondaryWindow,
-    peakMonths,
+    probabilityScore: nadiPrediction?.topWindow?.probability || Math.min(96, 82 + (seed % 14)),
+    primaryWindow: finalPrimaryWindow,
+    secondaryWindow: finalSecondaryWindow,
+    peakMonths: finalPeakMonths,
     seventhSign: `${seventhSign.name} (${seventhSign.sanskrit})`,
     seventhLord,
-    spouseDirection,
-    spouseProfession,
-    spousePersonality,
+    spouseDirection: finalSpouseDirection,
+    spouseProfession: finalSpouseProfession,
+    spousePersonality: finalSpousePersonality,
     spouseNameLetters,
     obstacleAnalysis: isHi ? obstacleHi : obstacleEn,
     remedies: isHi ? remedyHi : remedyEn,
-    loveVsArrange
+    loveVsArrange,
+    nadiPrediction
   };
 }
 

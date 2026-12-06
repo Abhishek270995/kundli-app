@@ -1209,12 +1209,31 @@ export default function DeluxeLifeReportDossier({
           </div>
         </div>
 
-        <div style={{ background: "rgba(15,10,32,0.8)", border: "1px solid rgba(212,175,55,0.25)", borderRadius: 10, padding: 16, marginBottom: 14 }}>
+        <div style={{ background: "rgba(15,10,32,0.8)", border: "1px solid rgba(212,175,55,0.25)", borderRadius: 10, padding: 14, marginBottom: 12 }}>
           <h4 style={{ color: "#F3D37A", fontSize: 13.5, fontWeight: 800, margin: "0 0 6px" }}>🕊️ Spouse Personality & Marital Harmony</h4>
-          <p style={{ fontSize: 12.5, lineHeight: 1.75, color: "rgba(241,231,208,0.92)", margin: 0 }}>
-            {mp.spouseDescription || result.marriage || "The 7th house and Venus indicate an intellectually stimulating, emotionally supportive spouse with high artistic or professional competence. Mutual open communication and shared spiritual goals foster lifelong loyalty."}
+          <p style={{ fontSize: 12, lineHeight: 1.65, color: "rgba(241,231,208,0.92)", margin: 0 }}>
+            {mp.spousePersonality || mp.spouseDescription || result.marriage || "The 7th house and Venus indicate an intellectually stimulating, emotionally supportive spouse with high artistic or professional competence."}
           </p>
         </div>
+
+        {(result.nadiMarriage || mp.nadiPrediction) && (() => {
+          const nadi = result.nadiMarriage || mp.nadiPrediction;
+          return (
+            <div style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(52,211,153,0.4)", borderRadius: 10, padding: 13, marginBottom: 12 }}>
+              <h4 style={{ color: "#34D399", fontSize: 13, fontWeight: 800, margin: "0 0 5px" }}>
+                📜 Bhrigu Nandi Nadi Exact Timing &amp; Karaka Synthesis
+              </h4>
+              <div style={{ fontSize: 11, color: "rgba(241,231,208,0.9)", lineHeight: 1.55 }}>
+                <b>Jeeva → Spouse Link:</b> {nadi.jeevaKaraka?.planet} ({nadi.jeevaKaraka?.sign}) → {nadi.spouseKaraka?.planet} ({nadi.spouseKaraka?.sign}) · {nadi.promiseStatus}
+                {nadi.topWindow && (
+                  <div style={{ marginTop: 4, color: "#FDE68A" }}>
+                    <b>Pinpoint Nadi Window:</b> {nadi.topWindow.rangeEn} ({nadi.topWindow.ageLabelEn}, {nadi.topWindow.probability}% Lock) — <i>{nadi.topWindow.reasonEn}</i>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         <div style={{ background: "rgba(244,114,182,0.08)", border: "1px solid rgba(244,114,182,0.3)", borderRadius: 10, padding: 14 }}>
           <h4 style={{ color: "#FBCFE8", fontSize: 13, fontWeight: 800, margin: "0 0 6px" }}>💍 Sacred Vivah Remedies</h4>

@@ -64,7 +64,7 @@ const PERSONAL_TABS = [
   { id: "shadbala", icon: "⚖️", iconName: "Scale", labelEn: "Shadbala & Ashtakavarga", labelHi: "षड्बल सामर्थ्य व अष्टकवर्ग" },
   { id: "life", icon: "🌿", iconName: "Sparkle", labelEn: "Life Domains & Karma", labelHi: "समस्त जीवन क्षेत्र व कर्म फल" },
   { id: "careerTiming", icon: "💼", iconName: "Briefcase", labelEn: "Career & Raj Yoga Timing", labelHi: "आजीविका, करियर व राजयोग काल" },
-  { id: "marriageTiming", icon: "💍", iconName: "Heart", labelEn: "Marriage & Spouse Harmony", labelHi: "विवाह, दांपत्य सुख व जीवनसाथी" },
+  { id: "marriageTiming", icon: "💍", iconName: "Heart", labelEn: "Marriage Timing (Nadi & Vedic)", labelHi: "विवाह समय (नाड़ी व वैदिक)" },
   { id: "predictions", icon: "🔮", iconName: "Hourglass", labelEn: "Vimshottari Dasha & Transits", labelHi: "विंशोत्तरी महादशा व गोचर चक्र" },
   { id: "lifeProblems", icon: "🛡️", iconName: "Shield", labelEn: "Problem Remedies (Lal Kitab)", labelHi: "समस्या निवारण एवं शास्त्रीय उपाय" },
   { id: "store", icon: "💎", iconName: "Gem", labelEn: "Prescribed Gemstones & Remedies", labelHi: "कुंडली अनुसार रत्न व रुद्राक्ष" },
@@ -7569,6 +7569,7 @@ export default function App() {
             {tab === "marriageTiming" && (() => {
               const mp = result.marriagePrediction || calculateMarriagePrediction({
                 name: form.name || "User",
+                gender: form.gender || "male",
                 dob: form.dob || "1998-01-01",
                 lagnaSign: result.lagnaSign,
                 rashiSign: result.rashiSign,
@@ -7577,6 +7578,7 @@ export default function App() {
                 houses: result.houses
               });
               const lva = mp.loveVsArrange || {};
+              const nadi = result.nadiMarriage || mp.nadiPrediction;
               const unlockPrice = PRODUCT_PRICES.marriageTimingReport[currency];
 
               return (
@@ -7768,6 +7770,170 @@ export default function App() {
                       </p>
                     </div>
                   </div>
+
+                  {/* ── DEDICATED MODULE: NADI JYOTISH SHASTRA EXACT MARRIAGE PREDICTION (BHRIGU NANDI NADI) ── */}
+                  {nadi && (
+                    <div className="glass-card" style={{ padding: "26px 28px", marginBottom: 22, border: "1.5px solid rgba(52, 211, 153, 0.45)", background: "linear-gradient(135deg, rgba(14, 34, 48, 0.94), rgba(14, 9, 30, 0.98))" }}>
+                      {/* Header */}
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12, borderBottom: "1px solid rgba(52, 211, 153, 0.25)", paddingBottom: 14, marginBottom: 18 }}>
+                        <div>
+                          <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(16, 185, 129, 0.16)", border: "1px solid rgba(16, 185, 129, 0.45)", borderRadius: 12, padding: "4px 12px", color: "#A7F3D0", fontSize: 11.5, fontWeight: 800, marginBottom: 6 }}>
+                            <span>📜</span> {hi ? "भृगु नंदी नाड़ी (नाड़ी ज्योतिष शास्त्र) — सटीक विवाह भविष्यवाणी" : "BHRIGU NANDI NADI SHASTRA · EXACT MARRIAGE PREDICTION"}
+                          </div>
+                          <h3 style={{ color: "#FDE68A", fontSize: 19, fontWeight: 900, margin: 0 }}>
+                            {hi ? `${form.name || "जातक"} हेतु नाड़ी ज्योतिष सटीक विवाह काल व जीवनसाथी विश्लेषण` : `Nadi Jyotish Exact Marriage Timeline & Spouse Decoding`}
+                          </h3>
+                          <p style={{ color: "rgba(241, 231, 208, 0.78)", fontSize: 12.5, margin: "4px 0 0" }}>
+                            {hi
+                              ? "जीव कारक व कलत्र/पति कारक की स्थिति, त्रिकोण (1-5-9) ग्रह संयोग तथा वास्तविक गुरु-शनि द्वि-गोचर पर आधारित।"
+                              : "Computed via Jeeva-Spouse Karaka distance, 1-5-9 Trinal links & multi-year astronomical Jupiter + Saturn double-transit locks."}
+                          </p>
+                        </div>
+
+                        {nadi.topWindow && (
+                          <div style={{ background: "rgba(16, 185, 129, 0.15)", border: "1.5px solid #34D399", borderRadius: 12, padding: "10px 16px", textAlign: "right" }}>
+                            <div style={{ fontSize: 11, color: "#A7F3D0", fontWeight: 700, textTransform: "uppercase" }}>
+                              🎯 {hi ? "शीर्ष सटीक विवाह अवधि" : "Pinpoint Peak Marriage Window"}
+                            </div>
+                            <div style={{ fontSize: 17, color: "#FFF", fontWeight: 900, marginTop: 2 }}>
+                              {hi ? nadi.topWindow.rangeHi : nadi.topWindow.rangeEn}
+                            </div>
+                            <div style={{ fontSize: 11.5, color: "#34D399", fontWeight: 800 }}>
+                              {hi ? nadi.topWindow.ageLabelHi : nadi.topWindow.ageLabelEn} · {nadi.topWindow.probability}% {hi ? "प्रबलता" : "Lock"}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 1. Core Nadi Karakas & Promise Box */}
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12, marginBottom: 16 }}>
+                        <div style={{ background: "rgba(11, 8, 25, 0.75)", border: "1px solid rgba(212, 175, 55, 0.28)", borderRadius: 12, padding: "12px 15px" }}>
+                          <div style={{ fontSize: 11.5, color: "rgba(243, 211, 122, 0.8)", fontWeight: 700 }}>
+                            {hi ? "जीव कारक (स्वयं जातक)" : "Jeeva Karaka (Self)"}
+                          </div>
+                          <div style={{ fontSize: 16, color: "#FDE68A", fontWeight: 800, marginTop: 3 }}>
+                            {hi ? `${nadi.jeevaKaraka.planetHi} (${nadi.jeevaKaraka.signHi})` : `${nadi.jeevaKaraka.planet} in ${nadi.jeevaKaraka.sign}`}
+                          </div>
+                          <div style={{ fontSize: 11, color: "rgba(241, 231, 208, 0.65)", marginTop: 2 }}>
+                            {nadi.gender === "female" ? (hi ? "स्त्री कुंडली आधार: शुक्र" : "Female Chart Rule: Venus") : (hi ? "पुरुष कुंडली आधार: गुरु" : "Male Chart Rule: Jupiter")}
+                          </div>
+                        </div>
+
+                        <div style={{ background: "rgba(11, 8, 25, 0.75)", border: "1px solid rgba(244, 114, 182, 0.35)", borderRadius: 12, padding: "12px 15px" }}>
+                          <div style={{ fontSize: 11.5, color: "#FBCFE8", fontWeight: 700 }}>
+                            {nadi.gender === "female" ? (hi ? "पति कारक (जीवनसाथी)" : "Pati Karaka (Husband)") : (hi ? "कलत्र कारक (जीवनसाथी)" : "Kalatra Karaka (Spouse)")}
+                          </div>
+                          <div style={{ fontSize: 16, color: "#F472B6", fontWeight: 800, marginTop: 3 }}>
+                            {hi ? `${nadi.spouseKaraka.planetHi} (${nadi.spouseKaraka.signHi})` : `${nadi.spouseKaraka.planet} in ${nadi.spouseKaraka.sign}`}
+                          </div>
+                          <div style={{ fontSize: 11, color: "rgba(241, 231, 208, 0.65)", marginTop: 2 }}>
+                            {hi ? `जीव से ${nadi.jeevaToSpouseHouse}वां भाव` : `House ${nadi.jeevaToSpouseHouse} from Jeeva`}
+                          </div>
+                        </div>
+
+                        <div style={{ background: "rgba(11, 8, 25, 0.75)", border: `1px solid ${nadi.isDirectlyPromised ? "rgba(16, 185, 129, 0.4)" : "rgba(245, 158, 11, 0.4)"}`, borderRadius: 12, padding: "12px 15px" }}>
+                          <div style={{ fontSize: 11.5, color: nadi.isDirectlyPromised ? "#A7F3D0" : "#FDE68A", fontWeight: 700 }}>
+                            {hi ? "नाड़ी विवाह वचन (Promise)" : "Nadi Marriage Promise"}
+                          </div>
+                          <div style={{ fontSize: 15, color: nadi.isDirectlyPromised ? "#34D399" : "#FBBF24", fontWeight: 800, marginTop: 3 }}>
+                            {nadi.isDirectlyPromised ? (hi ? "✓ प्रत्यक्ष विवाह योग सिद्ध" : "✓ Directly Promised") : (hi ? "⚡ कर्म-परीक्षा व परिहार योग" : "⚡ Delayed / Karmic Axis")}
+                          </div>
+                          <div style={{ fontSize: 11, color: "rgba(241, 231, 208, 0.68)", marginTop: 2 }}>
+                            {hi ? "त्रिकोण (1-5-9) ग्रह:" : "Trines (1-5-9):"}{" "}
+                            {nadi.trinalPlanets.length > 0
+                              ? nadi.trinalPlanets.map(p => (hi ? p.planetHi : p.planet)).join(", ")
+                              : (hi ? "स्वतंत्र स्थिति" : "Unobstructed")}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Promise Verdict */}
+                      <div style={{ background: "rgba(0, 0, 0, 0.35)", borderLeft: "3.5px solid #34D399", borderRadius: 10, padding: "12px 16px", marginBottom: 18, fontSize: 13, color: "rgba(241, 231, 208, 0.92)", lineHeight: 1.65 }}>
+                        <b style={{ color: "#A7F3D0" }}>{hi ? "नाड़ी शास्त्र निर्णय:" : "Nadi Shastra Verdict:"}</b> {nadi.promiseStatus}
+                      </div>
+
+                      {/* 2. Exact Transit Marriage Windows Timeline */}
+                      <div style={{ marginBottom: 20 }}>
+                        <h4 style={{ color: "#FDE68A", fontSize: 14.5, fontWeight: 800, margin: "0 0 10px", display: "flex", alignItems: "center", gap: 6 }}>
+                          <span>⏳</span> {hi ? "सटीक नाड़ी विवाह समय खिड़कियां (गुरु व शनि गोचर गणना)" : "Exact Nadi Marriage Windows (Real Guru + Shani Transit Scanner)"}
+                        </h4>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+                          {(nadi.exactWindows || []).map((win, wIdx) => (
+                            <div
+                              key={wIdx}
+                              style={{
+                                background: win.isDoubleTransit ? "rgba(16, 185, 129, 0.1)" : "rgba(11, 8, 25, 0.78)",
+                                border: win.isDoubleTransit ? "1.5px solid rgba(52, 211, 153, 0.5)" : "1px solid rgba(212, 175, 55, 0.28)",
+                                borderRadius: 12,
+                                padding: "14px 16px"
+                              }}
+                            >
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 6 }}>
+                                <span style={{ fontSize: 11, fontWeight: 800, padding: "2px 8px", borderRadius: 8, background: win.isDoubleTransit ? "#10B981" : "rgba(245, 158, 11, 0.25)", color: win.isDoubleTransit ? "#0F0A1E" : "#FDE68A" }}>
+                                  {win.isDoubleTransit ? (hi ? "★ द्वि-गोचर लॉक" : "★ Double-Transit Lock") : (hi ? `चरण ${win.rank}` : `Window ${win.rank}`)}
+                                </span>
+                                <span style={{ fontSize: 12, fontWeight: 800, color: "#34D399" }}>{win.probability}%</span>
+                              </div>
+                              <div style={{ fontSize: 15.5, fontWeight: 900, color: "#FDE68A" }}>
+                                {hi ? win.rangeHi : win.rangeEn}
+                              </div>
+                              <div style={{ fontSize: 12, color: "#A7F3D0", fontWeight: 700, marginTop: 2 }}>
+                                {hi ? win.ageLabelHi : win.ageLabelEn}
+                              </div>
+                              <div style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.82)", lineHeight: 1.5, marginTop: 6 }}>
+                                {hi ? win.reasonHi : win.reasonEn}
+                              </div>
+                              <div style={{ fontSize: 11, color: "#F3D37A", marginTop: 6, borderTop: "1px dashed rgba(212,175,55,0.2)", paddingTop: 5 }}>
+                                <b>{hi ? "श्रेष्ठ विवाह माह:" : "Peak Wedding Months:"}</b> {hi ? win.peakSubMonthsHi : win.peakSubMonthsEn}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 3. Nadi Spouse Decoding Grid */}
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 12, marginBottom: 18 }}>
+                        <div style={{ background: "rgba(11, 8, 25, 0.72)", border: "1px solid rgba(212, 175, 55, 0.22)", borderRadius: 12, padding: "14px 16px" }}>
+                          <div style={{ color: "#FDE68A", fontSize: 12.5, fontWeight: 800, marginBottom: 4 }}>
+                            💼 {hi ? "नाड़ी द्वारा जीवनसाथी का कार्यक्षेत्र" : "Spouse Profession (10th from Karaka)"}
+                          </div>
+                          <div style={{ color: "#FFF", fontSize: 13, fontWeight: 700, lineHeight: 1.5 }}>{nadi.spouseProfile.profession}</div>
+                          <div style={{ color: "rgba(241,231,208,0.65)", fontSize: 11, marginTop: 4 }}>{nadi.spouseProfile.professionSource}</div>
+                        </div>
+
+                        <div style={{ background: "rgba(11, 8, 25, 0.72)", border: "1px solid rgba(212, 175, 55, 0.22)", borderRadius: 12, padding: "14px 16px" }}>
+                          <div style={{ color: "#FDE68A", fontSize: 12.5, fontWeight: 800, marginBottom: 4 }}>
+                            🧭 {hi ? "दिशा, दूरी व विवाह स्वरूप" : "Spouse Direction, Distance & Style"}
+                          </div>
+                          <div style={{ color: "#34D399", fontSize: 13.5, fontWeight: 800 }}>{nadi.spouseProfile.direction}</div>
+                          <div style={{ color: "rgba(241,231,208,0.85)", fontSize: 12, marginTop: 3, lineHeight: 1.5 }}>{nadi.spouseProfile.distance}</div>
+                          <div style={{ color: "#FBCFE8", fontSize: 11.5, marginTop: 5, lineHeight: 1.45 }}>{nadi.spouseProfile.unionStyle}</div>
+                        </div>
+
+                        <div style={{ background: "rgba(11, 8, 25, 0.72)", border: "1px solid rgba(212, 175, 55, 0.22)", borderRadius: 12, padding: "14px 16px" }}>
+                          <div style={{ color: "#FDE68A", fontSize: 12.5, fontWeight: 800, marginBottom: 4 }}>
+                            💖 {hi ? `नाड़ी स्वभाव (प्रमुख प्रभाव: ${nadi.spouseProfile.dominantInfluencerHi})` : `Nadi Spouse Traits (${nadi.spouseProfile.dominantInfluencer} Link)`}
+                          </div>
+                          <div style={{ color: "rgba(241,231,208,0.9)", fontSize: 12.5, lineHeight: 1.55 }}>{nadi.spouseProfile.traits}</div>
+                        </div>
+                      </div>
+
+                      {/* 4. Nadi Jyotish Remedies */}
+                      <div style={{ background: "rgba(245, 158, 11, 0.08)", border: "1px solid rgba(245, 158, 11, 0.35)", borderRadius: 12, padding: "14px 18px" }}>
+                        <div style={{ color: "#FDE68A", fontSize: 13.5, fontWeight: 800, marginBottom: 8 }}>
+                          🛡️ {hi ? "शीघ्र व सुखद विवाह हेतु विशेष नाड़ी ज्योतिष उपाय" : "Targeted Nadi Jyotish Remedies for Harmonious Union"}
+                        </div>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+                          {(nadi.remedies || []).map((rem, rIdx) => (
+                            <div key={rIdx} style={{ background: "rgba(0, 0, 0, 0.28)", borderRadius: 8, padding: "9px 12px", borderLeft: "3px solid #F59E0B" }}>
+                              <div style={{ color: "#FDE68A", fontSize: 12.5, fontWeight: 800 }}>{rem.title}</div>
+                              <div style={{ color: "rgba(241, 231, 208, 0.86)", fontSize: 12, lineHeight: 1.5, marginTop: 2 }}>{rem.desc}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* ── PREMIUM UNLOCKABLE / BLURRED DEEP REPORT SECTION ── */}
                   <div style={{ position: "relative", marginBottom: 24 }}>
