@@ -513,22 +513,50 @@ export default function DeluxeLifeReportDossier({
           </table>
         </div>
 
-        <h4 style={{ color: "#F3D37A", fontSize: 13, fontWeight: 800, margin: "0 0 6px" }}>✦ JAIMINI CHARA KARAKAS (SOUL MISSION INDICATORS)</h4>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-          {[
-            { role: "Atmakaraka (AK)", desc: "King of the Soul — reveals your highest spiritual lessons & supreme karmic purpose.", icon: "👑" },
-            { role: "Amatyakaraka (AmK)", desc: "Minister of Career — indicates professional vocation, intellect & financial vehicle.", icon: "💼" },
-            { role: "Bhratrikaraka (BK)", desc: "Guru & Siblings — guides mentors, teachers, protective brothers & spiritual father.", icon: "📜" },
-            { role: "Matrikaraka (MK)", desc: "Mother & Sustenance — influences emotional security, real estate & domestic bliss.", icon: "🏡" },
-            { role: "Putrakaraka (PK)", desc: "Progeny & Wisdom — governs artistic children, creative intelligence & disciples.", icon: "🎨" },
-            { role: "Darakaraka (DK)", desc: "Spouse & Soulmate — defines the nature and arrival of the lifetime romantic partner.", icon: "💑" },
-          ].map((k, i) => (
-            <div key={i} style={{ background: "rgba(11,8,25,0.75)", border: "1px solid rgba(212,175,55,0.2)", borderRadius: 8, padding: "7px 9px" }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: "#FDE68A" }}>{k.icon} {k.role}</div>
-              <div style={{ fontSize: 10, color: "rgba(241,231,208,0.85)", marginTop: 2, lineHeight: 1.35 }}>{k.desc}</div>
-            </div>
-          ))}
-        </div>
+        <h4 style={{ color: "#F3D37A", fontSize: 13, fontWeight: 800, margin: "0 0 6px" }}>✦ JAIMINI CHARA KARAKAS (COMPUTED SOUL MISSION INDICATORS)</h4>
+        {(() => {
+          const ak = result.atmakaraka?.primary;
+          const cards = ak
+            ? ak.charaKarakas.slice(0, 6).map(ck => ({
+                role: `${ck.roleNameEn} (${ck.code}) — ${ck.planet} (${ck.formattedKarakaDeg})`,
+                desc: `${ck.sign} · House ${ck.house} — ${ck.roleDescEn}`,
+                icon: ck.icon,
+                isAk: ck.code === "AK"
+              }))
+            : [
+                { role: "Atmakaraka (AK)", desc: "King of the Soul — reveals your highest spiritual lessons & supreme karmic purpose.", icon: "👑", isAk: true },
+                { role: "Amatyakaraka (AmK)", desc: "Minister of Career — indicates professional vocation, intellect & financial vehicle.", icon: "💼" },
+                { role: "Bhratrikaraka (BK)", desc: "Guru & Siblings — guides mentors, teachers, protective brothers & spiritual father.", icon: "📜" },
+                { role: "Matrikaraka (MK)", desc: "Mother & Sustenance — influences emotional security, real estate & domestic bliss.", icon: "🏡" },
+                { role: "Putrakaraka (PK)", desc: "Progeny & Wisdom — governs artistic children, creative intelligence & disciples.", icon: "🎨" },
+                { role: "Darakaraka (DK)", desc: "Spouse & Soulmate — defines the nature and arrival of the lifetime romantic partner.", icon: "💑" },
+              ];
+          return (
+            <>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                {cards.map((k, i) => (
+                  <div key={i} style={{ background: k.isAk ? "rgba(245,158,11,0.12)" : "rgba(11,8,25,0.75)", border: k.isAk ? "1px solid rgba(245,158,11,0.5)" : "1px solid rgba(212,175,55,0.2)", borderRadius: 8, padding: "7px 9px" }}>
+                    <div style={{ fontSize: 10.5, fontWeight: 800, color: "#FDE68A" }}>{k.icon} {k.role}</div>
+                    <div style={{ fontSize: 9.5, color: "rgba(241,231,208,0.85)", marginTop: 2, lineHeight: 1.35 }}>{k.desc}</div>
+                  </div>
+                ))}
+              </div>
+              {ak && (
+                <div style={{ marginTop: 8, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.35)", borderRadius: 8, padding: "8px 11px" }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: "#34D399" }}>
+                    👑 Atmakaraka Life Directive: {ak.profile.archetypeEn} | Karakamsa (D9): {ak.karakamsa.sign} | Ishta Devata: {ak.ishtaDevata.deityEn}
+                  </div>
+                  <div style={{ fontSize: 9.5, color: "rgba(241,231,208,0.9)", marginTop: 3, lineHeight: 1.4 }}>
+                    <b>How to Live:</b> {ak.profile.howToLiveEn.slice(0, 2).join(" • ")}
+                  </div>
+                  <div style={{ fontSize: 9.5, color: "#FDE68A", marginTop: 2, lineHeight: 1.4 }}>
+                    <b>Core Remedy:</b> {ak.profile.remediesEn[0].title} — {ak.profile.remediesEn[0].desc} ({ak.profile.remediesEn[3].desc})
+                  </div>
+                </div>
+              )}
+            </>
+          );
+        })()}
 
         {/* Shadbala Virupa & Sarvashtakavarga Strength Summary */}
         <div style={{ marginTop: 10, background: "rgba(11,8,25,0.8)", border: "1px solid rgba(212,175,55,0.3)", borderRadius: 8, padding: "8px 12px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>

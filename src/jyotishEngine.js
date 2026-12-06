@@ -17,6 +17,7 @@ import {
   calculateDetailedDashas,
   calculateCurrentGochara
 } from "./vedicComprehensiveEngine.js";
+import { calculateAtmakarakaAnalysis } from "./atmakarakaEngine.js";
 
 /* -------------------------------------------------------------
    ZODIAC SIGNS & NAKSHATRAS
@@ -1218,6 +1219,9 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
   const detailedDashas = calculateDetailedDashas(moonNak, birthDate, lang);
   const gocharaTransits = calculateCurrentGochara(moonSignIdx, ascSignIdx, lang);
 
+  // 10. Jaimini Atmakaraka & Chara Karaka Engine
+  const atmakaraka = calculateAtmakarakaAnalysis(planets, planetData, lang);
+
   return {
     name,
     gender,
@@ -1270,7 +1274,8 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     ashtakavarga,
     detailedDashas,
     dashaDetails: detailedDashas,
-    gocharaTransits
+    gocharaTransits,
+    atmakaraka
   };
 }
 
