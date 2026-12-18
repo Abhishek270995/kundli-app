@@ -1502,6 +1502,7 @@ export default function App() {
   const [chartStyle, setChartStyle] = useState("north");
   const [selectedDivisionalChart, setSelectedDivisionalChart] = useState("D1");
   const [akScheme, setAkScheme] = useState("7-planet");
+  const [drishtiMode, setDrishtiMode] = useState("full");
   const [showBhavaCuspTable, setShowBhavaCuspTable] = useState(false);
   const [hoveredHouse, setHoveredHouse] = useState(null);
   const [err, setErr] = useState("");
@@ -8855,7 +8856,7 @@ export default function App() {
                     </div>
 
                     <div style={{ overflowX: "auto" }}>
-                      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 800 }}>
+                      <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 920 }}>
                         <thead>
                           <tr style={{ background: "rgba(245, 158, 11, 0.12)", borderBottom: "1px solid rgba(212, 175, 55, 0.3)" }}>
                             <th style={{ padding: "12px 14px", color: "#FDE68A", fontSize: 13, fontWeight: 800, textAlign: "left" }}>{hi ? "ग्रह (Planet)" : "Planet"}</th>
@@ -8863,6 +8864,7 @@ export default function App() {
                             <th style={{ padding: "12px 14px", color: "#FDE68A", fontSize: 13, fontWeight: 800, textAlign: "left" }}>{hi ? "अंश व नक्षत्र" : "Degree & Nakshatra"}</th>
                             <th style={{ padding: "12px 14px", color: "#FDE68A", fontSize: 13, fontWeight: 800, textAlign: "left" }}>{hi ? "ग्रहावस्था व कार्यक्षमता" : "Avastha & Potency"}</th>
                             <th style={{ padding: "12px 14px", color: "#FDE68A", fontSize: 13, fontWeight: 800, textAlign: "left" }}>{hi ? "स्थिति व बल" : "Dignity Strength"}</th>
+                            <th style={{ padding: "12px 14px", color: "#FDE68A", fontSize: 13, fontWeight: 800, textAlign: "left" }}>{hi ? "ग्रह दृष्टि (100%)" : "Full Drishti On"}</th>
                             <th style={{ padding: "12px 14px", color: "#FDE68A", fontSize: 13, fontWeight: 800, textAlign: "center" }}>{hi ? "विश्लेषण" : "Deep Dive"}</th>
                           </tr>
                         </thead>
@@ -8874,6 +8876,7 @@ export default function App() {
                             const avastha = getPlanetaryAvastha(pd.degInt !== undefined ? pd.degInt : (parseFloat(pd.degree) || 0), signIdx);
                             const isSelected = selectedPlanetDetail === p.name;
                             const ckEntry = result.atmakaraka?.primary?.charaKarakas?.find(c => c.planet === p.name);
+                            const planetDrishti = result.drishtiAnalysis?.byPlanet?.[p.name];
 
                             return (
                               <tr
@@ -8980,6 +8983,33 @@ export default function App() {
                                       boxShadow: `0 0 8px ${strength.glow}`
                                     }} />
                                   </div>
+                                </td>
+
+                                <td style={{ padding: "12px 14px" }}>
+                                  {planetDrishti ? (
+                                    <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                                      {planetDrishti.fullAspects.map((a, aIdx) => (
+                                        <span
+                                          key={aIdx}
+                                          title={`${a.typeLabel}: ${a.impact}`}
+                                          style={{
+                                            fontSize: 11,
+                                            fontWeight: 800,
+                                            padding: "2px 7px",
+                                            borderRadius: 7,
+                                            background: a.isSpecial ? "rgba(52, 211, 153, 0.16)" : "rgba(245, 158, 11, 0.16)",
+                                            color: a.isSpecial ? "#34D399" : "#FDE68A",
+                                            border: a.isSpecial ? "1px solid rgba(52, 211, 153, 0.45)" : "1px solid rgba(245, 158, 11, 0.35)"
+                                          }}
+                                        >
+                                          👁️ H{a.targetHouse}
+                                        </span>
+                                      ))}
+                                      <div style={{ width: "100%", fontSize: 10.5, color: "rgba(241, 231, 208, 0.62)", marginTop: 2 }}>
+                                        +{planetDrishti.partialAspects.length} {hi ? "आंशिक (75/50/25%)" : "partial"}
+                                      </div>
+                                    </div>
+                                  ) : "—"}
                                 </td>
 
                                 <td style={{ padding: "12px 14px", textAlign: "center" }}>
@@ -9268,8 +9298,146 @@ export default function App() {
                           </div>
                         </div>
                       </div>
+
+                      {/* ── GRAHA DRISHTI BREAKDOWN FOR SELECTED PLANET ── */}
+                      {(() => {
+                        const selDrishti = result.drishtiAnalysis?.byPlanet?.[selectedPlanetDetail];
+                        if (!selDrishti) return null;
+                        const displayedAspects = drishtiMode === "all" ? selDrishti.allAspects : selDrishti.fullAspects;
+                        return (
+                          <div style={{
+                            marginTop: 22,
+                            background: "linear-gradient(135deg, rgba(16, 28, 48, 0.88), rgba(15, 10, 32, 0.96))",
+                            border: "1.5px solid rgba(52, 211, 153, 0.4)",
+                            borderRadius: 14,
+                            padding: "20px 22px"
+                          }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+                              <div>
+                                <div style={{ color: "#34D399", fontSize: 15.5, fontWeight: 800, display: "flex", alignItems: "center", gap: 8 }}>
+                                  <span>👁️</span>
+                                  <span>
+                                    {hi
+                                      ? `${selDrishti.planetHi} की अन्य भावों पर दृष्टि, मात्रा व प्रभाव`
+                                      : `${selDrishti.planet} Graha Drishti — Aspected Houses, % Strength & Impact`}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: 12, color: "rgba(241, 231, 208, 0.75)", marginTop: 3 }}>
+                                  {hi
+                                    ? `भाव ${selDrishti.house} (${selDrishti.sign}) से दृष्टि · ${selDrishti.nature}`
+                                    : `Aspecting from House ${selDrishti.house} (${selDrishti.sign}) · ${selDrishti.nature}`}
+                                </div>
+                              </div>
+
+                              <div style={{ display: "flex", background: "rgba(11, 8, 25, 0.85)", border: "1px solid rgba(212, 175, 55, 0.35)", borderRadius: 10, padding: 3 }}>
+                                <button
+                                  type="button"
+                                  onClick={() => setDrishtiMode("full")}
+                                  style={{
+                                    background: drishtiMode === "full" ? "linear-gradient(135deg, #10B981, #059669)" : "transparent",
+                                    color: drishtiMode === "full" ? "#0F0A1E" : "rgba(241, 231, 208, 0.8)",
+                                    border: "none",
+                                    borderRadius: 7,
+                                    padding: "5px 11px",
+                                    fontSize: 11.5,
+                                    fontWeight: 800,
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  {hi ? `पूर्ण व विशेष (१००%)` : `Full & Special (100%)`}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setDrishtiMode("all")}
+                                  style={{
+                                    background: drishtiMode === "all" ? "linear-gradient(135deg, #F59E0B, #D97706)" : "transparent",
+                                    color: drishtiMode === "all" ? "#0F0A1E" : "rgba(241, 231, 208, 0.8)",
+                                    border: "none",
+                                    borderRadius: 7,
+                                    padding: "5px 11px",
+                                    fontSize: 11.5,
+                                    fontWeight: 800,
+                                    cursor: "pointer"
+                                  }}
+                                >
+                                  {hi ? `समस्त पराशरी (100–25%)` : `All BPHS (100%–25%)`}
+                                </button>
+                              </div>
+                            </div>
+
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 12 }}>
+                              {displayedAspects.map((asp, aIdx) => (
+                                <div
+                                  key={aIdx}
+                                  style={{
+                                    background: "rgba(11, 8, 25, 0.8)",
+                                    border: asp.pct === 100 ? "1px solid rgba(52, 211, 153, 0.45)" : "1px solid rgba(212, 175, 55, 0.22)",
+                                    borderRadius: 12,
+                                    padding: "14px 16px"
+                                  }}
+                                >
+                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 6 }}>
+                                    <span style={{ color: "#FDE68A", fontSize: 14, fontWeight: 800 }}>
+                                      🏠 {hi ? `भाव ${asp.targetHouse}` : `House ${asp.targetHouse}`} ({asp.targetSign})
+                                    </span>
+                                    <span style={{
+                                      fontSize: 11.5,
+                                      fontWeight: 900,
+                                      padding: "2px 8px",
+                                      borderRadius: 8,
+                                      background: asp.pct === 100 ? "rgba(16, 185, 129, 0.2)" : "rgba(245, 158, 11, 0.16)",
+                                      color: asp.pct === 100 ? "#34D399" : "#FDE68A",
+                                      border: asp.pct === 100 ? "1px solid rgba(52, 211, 153, 0.45)" : "1px solid rgba(245, 158, 11, 0.35)"
+                                    }}>
+                                      {asp.pct}% ({asp.virupas}V)
+                                    </span>
+                                  </div>
+
+                                  <div style={{ width: "100%", height: 5, background: "rgba(255,255,255,0.08)", borderRadius: 99, overflow: "hidden", marginBottom: 7 }}>
+                                    <div style={{
+                                      width: `${asp.pct}%`,
+                                      height: "100%",
+                                      background: asp.pct === 100 ? "linear-gradient(90deg, #10B981, #34D399)" : "linear-gradient(90deg, #F59E0B, #FBBF24)",
+                                      borderRadius: 99
+                                    }} />
+                                  </div>
+
+                                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                                    <span style={{ fontSize: 11, color: "rgba(243, 211, 122, 0.85)", fontWeight: 700 }}>
+                                      {asp.typeLabel} · {asp.targetHouseTitle}
+                                    </span>
+                                    <span style={{ fontSize: 10.5, fontWeight: 800, color: asp.polarityColor }}>
+                                      {asp.polarityBadge}
+                                    </span>
+                                  </div>
+
+                                  <p style={{ color: "rgba(241, 231, 208, 0.9)", fontSize: 12.5, lineHeight: 1.6, margin: 0 }}>
+                                    {asp.impact}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
+
+                  {/* ── MUTUAL 7TH ASPECTS (SAMASAPTAKA YUTIS) CARD ── */}
+                  {result.drishtiAnalysis?.mutualAspects?.length > 0 && (
+                    <div className="glass-card" style={{ padding: "22px 24px", marginBottom: 24, border: "1px solid rgba(52, 211, 153, 0.35)" }}>
+                      <h4 style={{ color: "#34D399", fontSize: 16, fontWeight: 800, margin: "0 0 10px", display: "flex", alignItems: "center", gap: 8 }}>
+                        <span>🔄</span> {hi ? "परस्पर सप्तम दृष्टि (समसप्तक योग — 100% Mutual Aspects)" : "Mutual 7th Planetary Aspects (Samasaptaka Samvad)"}
+                      </h4>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}>
+                        {result.drishtiAnalysis.mutualAspects.map((m, mIdx) => (
+                          <div key={mIdx} style={{ background: "rgba(11, 8, 25, 0.72)", border: "1px solid rgba(52, 211, 153, 0.25)", borderRadius: 10, padding: "10px 14px", fontSize: 12.5, color: "rgba(241, 231, 208, 0.9)", lineHeight: 1.55 }}>
+                            ✦ {hi ? m.descHi : m.descEn}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   <SectionCard icon="🪐" title={t.sec.pa} content={result.pa} />
                 </div>
@@ -9303,41 +9471,78 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Life Domain Filter (Purusharthas) */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#F59E0B" }}>
-                      {hi ? "जीवन क्षेत्र फ़िल्टर:" : "Life Domain Filter:"}
-                    </span>
-                    {[
-                      { id: "all", labelEn: "All 12 Houses", labelHi: "समस्त १२ भाव", icon: "🌟", desc: "1–12" },
-                      { id: "dharma", labelEn: "Dharma (H1, 5, 9)", labelHi: "धर्म (१, ५, ९ भाव)", icon: "🧘", desc: "Soul & Purpose" },
-                      { id: "artha", labelEn: "Artha (H2, 6, 10)", labelHi: "अर्थ (२, ६, १० भाव)", icon: "💰", desc: "Wealth & Career" },
-                      { id: "kama", labelEn: "Kama (H3, 7, 11)", labelHi: "काम (३, ७, ११ भाव)", icon: "🤝", desc: "Relationships & Gains" },
-                      { id: "moksha", labelEn: "Moksha (H4, 8, 12)", labelHi: "मोक्ष (४, ८, १२ भाव)", icon: "🕉️", desc: "Liberation & Inner Peace" },
-                    ].map(dom => {
-                      const isDomActive = houseDomainFilter === dom.id;
-                      return (
-                        <button
-                          key={dom.id}
-                          type="button"
-                          onClick={() => setHouseDomainFilter(dom.id)}
-                          style={{
-                            padding: "6px 14px",
-                            borderRadius: 18,
-                            fontSize: 12.5,
-                            fontWeight: isDomActive ? 800 : 600,
-                            cursor: "pointer",
-                            background: isDomActive ? "linear-gradient(135deg, #F59E0B, #D97706)" : "rgba(255, 255, 255, 0.05)",
-                            color: isDomActive ? "#0F0A1E" : "rgba(241, 231, 208, 0.85)",
-                            border: isDomActive ? "1.5px solid #FCD34D" : "1px solid rgba(212, 175, 55, 0.2)",
-                            boxShadow: isDomActive ? "0 2px 10px rgba(245, 158, 11, 0.35)" : "none",
-                            transition: "all 0.15s ease"
-                          }}
-                        >
-                          <span>{dom.icon}</span> {hi ? dom.labelHi : dom.labelEn}
-                        </button>
-                      );
-                    })}
+                  {/* Life Domain Filter + Drishti Strength Mode Toggle */}
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "#F59E0B" }}>
+                        {hi ? "जीवन क्षेत्र फ़िल्टर:" : "Life Domain Filter:"}
+                      </span>
+                      {[
+                        { id: "all", labelEn: "All 12 Houses", labelHi: "समस्त १२ भाव", icon: "🌟", desc: "1–12" },
+                        { id: "dharma", labelEn: "Dharma (H1, 5, 9)", labelHi: "धर्म (१, ५, ९ भाव)", icon: "🧘", desc: "Soul & Purpose" },
+                        { id: "artha", labelEn: "Artha (H2, 6, 10)", labelHi: "अर्थ (२, ६, १० भाव)", icon: "💰", desc: "Wealth & Career" },
+                        { id: "kama", labelEn: "Kama (H3, 7, 11)", labelHi: "काम (३, ७, ११ भाव)", icon: "🤝", desc: "Relationships & Gains" },
+                        { id: "moksha", labelEn: "Moksha (H4, 8, 12)", labelHi: "मोक्ष (४, ८, १२ भाव)", icon: "🕉️", desc: "Liberation & Inner Peace" },
+                      ].map(dom => {
+                        const isDomActive = houseDomainFilter === dom.id;
+                        return (
+                          <button
+                            key={dom.id}
+                            type="button"
+                            onClick={() => setHouseDomainFilter(dom.id)}
+                            style={{
+                              padding: "6px 14px",
+                              borderRadius: 18,
+                              fontSize: 12.5,
+                              fontWeight: isDomActive ? 800 : 600,
+                              cursor: "pointer",
+                              background: isDomActive ? "linear-gradient(135deg, #F59E0B, #D97706)" : "rgba(255, 255, 255, 0.05)",
+                              color: isDomActive ? "#0F0A1E" : "rgba(241, 231, 208, 0.85)",
+                              border: isDomActive ? "1.5px solid #FCD34D" : "1px solid rgba(212, 175, 55, 0.2)",
+                              boxShadow: isDomActive ? "0 2px 10px rgba(245, 158, 11, 0.35)" : "none",
+                              transition: "all 0.15s ease"
+                            }}
+                          >
+                            <span>{dom.icon}</span> {hi ? dom.labelHi : dom.labelEn}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ display: "flex", background: "rgba(11, 8, 25, 0.85)", border: "1px solid rgba(52, 211, 153, 0.35)", borderRadius: 10, padding: 3 }}>
+                      <button
+                        type="button"
+                        onClick={() => setDrishtiMode("full")}
+                        style={{
+                          background: drishtiMode === "full" ? "linear-gradient(135deg, #10B981, #059669)" : "transparent",
+                          color: drishtiMode === "full" ? "#0F0A1E" : "rgba(241, 231, 208, 0.8)",
+                          border: "none",
+                          borderRadius: 7,
+                          padding: "5px 10px",
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          cursor: "pointer"
+                        }}
+                      >
+                        {hi ? "दृष्टि: १००% पूर्ण" : "Drishti: 100% Full"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrishtiMode("all")}
+                        style={{
+                          background: drishtiMode === "all" ? "linear-gradient(135deg, #F59E0B, #D97706)" : "transparent",
+                          color: drishtiMode === "all" ? "#0F0A1E" : "rgba(241, 231, 208, 0.8)",
+                          border: "none",
+                          borderRadius: 7,
+                          padding: "5px 10px",
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          cursor: "pointer"
+                        }}
+                      >
+                        {hi ? "समस्त (100–25%)" : "All BPHS (100–25%)"}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Quick House Jumper Pills */}
@@ -9440,7 +9645,76 @@ export default function App() {
                             <div style={{ fontSize: 12, color: "rgba(241, 231, 208, 0.5)", marginBottom: 8, fontStyle: "italic" }}>{t.nopl}</div>
                           )}
 
-                          <p style={{ fontSize: 13.5, color: "rgba(241, 231, 208, 0.9)", lineHeight: 1.7 }}>{d.interpretation}</p>
+                          <p style={{ fontSize: 13.5, color: "rgba(241, 231, 208, 0.9)", lineHeight: 1.7, marginBottom: 10 }}>{d.interpretation}</p>
+
+                          {/* Incoming Graha Drishti (Planetary Aspects Falling on This House) */}
+                          {(() => {
+                            const hDrishti = result.drishtiAnalysis?.byHouse?.[n];
+                            if (!hDrishti) return null;
+                            const visibleIncoming = drishtiMode === "all"
+                              ? hDrishti.incomingAspects
+                              : hDrishti.incomingAspects.filter(a => a.pct === 100);
+                            return (
+                              <div
+                                onClick={e => e.stopPropagation()}
+                                style={{
+                                  marginTop: 10,
+                                  paddingTop: 10,
+                                  borderTop: "1px solid rgba(212, 175, 55, 0.18)"
+                                }}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                                  <span style={{ fontSize: 11.5, fontWeight: 800, color: "#34D399" }}>
+                                    👁️ {hi ? "इस भाव पर पड़ने वाली ग्रह दृष्टि" : "Incoming Graha Drishti"}
+                                  </span>
+                                  <span style={{ fontSize: 10.5, color: "#FDE68A", background: "rgba(245, 158, 11, 0.12)", padding: "1px 7px", borderRadius: 6, fontWeight: 700 }}>
+                                    {hDrishti.totalVirupas}V {hi ? "कुल दृष्टि बल" : "Total"}
+                                  </span>
+                                </div>
+
+                                {visibleIncoming.length === 0 ? (
+                                  <div style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.65)", fontStyle: "italic" }}>
+                                    {hi
+                                      ? "इस भाव पर कोई १००% पूर्ण दृष्टि नहीं है। (आंशिक 75/50/25% दृष्टियां देखने हेतु 'समस्त' चुनें)"
+                                      : "No 100% full aspect on this house. Switch to 'All BPHS (100–25%)' to view partial aspects."}
+                                  </div>
+                                ) : (
+                                  <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                                    {visibleIncoming.map((asp, aIdx) => (
+                                      <div
+                                        key={aIdx}
+                                        style={{
+                                          background: "rgba(0, 0, 0, 0.28)",
+                                          borderLeft: `3px solid ${asp.fromColor || "#F59E0B"}`,
+                                          borderRadius: 7,
+                                          padding: "7px 10px"
+                                        }}
+                                      >
+                                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 4, marginBottom: 3 }}>
+                                          <span style={{ fontSize: 12, fontWeight: 800, color: asp.fromColor || "#FDE68A" }}>
+                                            {asp.fromSymbol} {hi ? asp.fromPlanetHi : asp.fromPlanet} ({hi ? `भाव ${asp.fromHouse} से` : `from H${asp.fromHouse}`})
+                                          </span>
+                                          <span style={{
+                                            fontSize: 10.5,
+                                            fontWeight: 800,
+                                            padding: "1px 6px",
+                                            borderRadius: 6,
+                                            background: asp.pct === 100 ? "rgba(16, 185, 129, 0.18)" : "rgba(245, 158, 11, 0.14)",
+                                            color: asp.pct === 100 ? "#34D399" : "#FDE68A"
+                                          }}>
+                                            {asp.pct}% · {asp.typeLabel}
+                                          </span>
+                                        </div>
+                                        <div style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.86)", lineHeight: 1.5 }}>
+                                          {asp.rawImpact}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       );
                     })}

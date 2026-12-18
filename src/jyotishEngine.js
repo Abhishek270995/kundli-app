@@ -19,6 +19,7 @@ import {
 } from "./vedicComprehensiveEngine.js";
 import { calculateAtmakarakaAnalysis } from "./atmakarakaEngine.js";
 import { calculateNadiMarriagePrediction } from "./nadiJyotishEngine.js";
+import { calculateGrahaDrishtiAnalysis } from "./drishtiEngine.js";
 
 /* -------------------------------------------------------------
    ZODIAC SIGNS & NAKSHATRAS
@@ -1226,6 +1227,9 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
   // 10. Jaimini Atmakaraka & Chara Karaka Engine
   const atmakaraka = calculateAtmakarakaAnalysis(planets, planetData, lang);
 
+  // 11. Parashari Graha Drishti (Planetary Aspects, Virupa Strength & Impact)
+  const drishtiAnalysis = calculateGrahaDrishtiAnalysis(planetData, houses, lang);
+
   return {
     name,
     gender,
@@ -1280,7 +1284,8 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     detailedDashas,
     dashaDetails: detailedDashas,
     gocharaTransits,
-    atmakaraka
+    atmakaraka,
+    drishtiAnalysis
   };
 }
 

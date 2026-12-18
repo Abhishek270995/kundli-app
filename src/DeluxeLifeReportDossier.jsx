@@ -675,12 +675,28 @@ export default function DeluxeLifeReportDossier({
               {/* 5. Health */}
               <div style={{ background: "rgba(11,8,25,0.75)", border: "1px solid rgba(212,175,55,0.2)", borderRadius: 7, padding: "7px 9px", marginTop: 7 }}>
                 <div style={{ color: "#C084FC", fontSize: 10.5, fontWeight: 800, marginBottom: 2 }}>
-                  🌿 Health & Vitality
+                  🌿 Health &amp; Vitality
                 </div>
                 <div style={{ color: "rgba(241,231,208,0.88)", fontSize: 10, lineHeight: 1.45 }}>
                   {pBreakdown.aspects.health}
                 </div>
               </div>
+
+              {/* 6. Graha Drishti (Planetary Aspects Cast) */}
+              {result.drishtiAnalysis?.byPlanet?.[pName] && (
+                <div style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(52,211,153,0.3)", borderRadius: 7, padding: "7px 9px", marginTop: 7 }}>
+                  <div style={{ color: "#34D399", fontSize: 10.5, fontWeight: 800, marginBottom: 3 }}>
+                    👁️ Graha Drishti (Full 100% Aspects &amp; Impact)
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                    {result.drishtiAnalysis.byPlanet[pName].fullAspects.map((asp, aIdx) => (
+                      <div key={aIdx} style={{ fontSize: 9.5, lineHeight: 1.4, color: "rgba(241,231,208,0.9)" }}>
+                        <b style={{ color: "#FDE68A" }}>House {asp.targetHouse} ({asp.pct}% / {asp.virupas}V — {asp.typeLabel}):</b> {asp.rawImpact}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Vedic Remedies & Harmonization */}
@@ -730,7 +746,7 @@ export default function DeluxeLifeReportDossier({
               </p>
             </div>
 
-            <div style={{ background: "rgba(11,8,25,0.85)", border: "1px solid rgba(212,175,55,0.3)", borderRadius: 10, padding: 16, marginBottom: 14 }}>
+            <div style={{ background: "rgba(11,8,25,0.85)", border: "1px solid rgba(212,175,55,0.3)", borderRadius: 10, padding: 16, marginBottom: 12 }}>
               <h4 style={{ color: "#F3D37A", fontSize: 13.5, fontWeight: 800, margin: "0 0 8px" }}>📜 Specific Astrological Interpretation for Your Chart</h4>
               <p style={{ fontSize: 12.5, lineHeight: 1.8, color: "rgba(241,231,208,0.92)", margin: "0 0 10px" }}>
                 {houseData.interpretation || hInfo.detailedSignificance}
@@ -739,6 +755,29 @@ export default function DeluxeLifeReportDossier({
                 {hInfo.karmicImpact}
               </p>
             </div>
+
+            {result.drishtiAnalysis?.byHouse?.[n] && (
+              <div style={{ background: "rgba(16,185,129,0.08)", border: "1px solid rgba(52,211,153,0.3)", borderRadius: 10, padding: 12, marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                  <h4 style={{ color: "#34D399", fontSize: 12.5, fontWeight: 800, margin: 0 }}>
+                    👁️ Incoming Graha Drishti (Planetary Aspects Falling on House {n})
+                  </h4>
+                  <span style={{ fontSize: 10.5, color: "#FDE68A", fontWeight: 700 }}>
+                    Total Aspect Strength: {result.drishtiAnalysis.byHouse[n].totalVirupas} Virupas
+                  </span>
+                </div>
+                <div style={{ fontSize: 11, color: "rgba(241,231,208,0.85)", marginBottom: 6 }}>
+                  {result.drishtiAnalysis.byHouse[n].summaryEn}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  {result.drishtiAnalysis.byHouse[n].incomingAspects.filter(a => a.pct >= 75).slice(0, 4).map((asp, aIdx) => (
+                    <div key={aIdx} style={{ fontSize: 10.5, color: "rgba(241,231,208,0.9)", lineHeight: 1.45 }}>
+                      <b style={{ color: "#FDE68A" }}>{asp.fromPlanet} (H{asp.fromHouse} · {asp.pct}% / {asp.virupas}V):</b> {asp.rawImpact}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={{ background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.25)", borderRadius: 10, padding: 12, fontSize: 12, lineHeight: 1.65, color: "rgba(241,231,208,0.9)" }}>
               <b style={{ color: "#FDE68A" }}>✦ House Evolution Guidance:</b> Cultivate conscious alignment with the ruler of {houseData.sign}. Activating positive virtues of House {n} triggers auspicious ripple effects across the trine houses.
