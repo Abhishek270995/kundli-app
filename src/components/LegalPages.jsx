@@ -99,17 +99,16 @@ export function AboutPage({ lang = "en", onNavigate }) {
 
       <h2 style={h2Style}>Our Mission</h2>
       <p>
-        Traditional astrological calculations are often locked behind confusing software or opaque subscriptions. Our mission is to preserve authentic Sidereal (*Nirayana*) Indian astronomy and present classical insights in clear, modern English and Hindi — empowering readers to learn, reflect, and understand the traditional framework behind every chart rather than relying on fear-based claims.
+        Traditional astrological calculations are often locked behind confusing software or opaque subscriptions. Our mission is to preserve authentic Sidereal (<em>Nirayana</em>) Indian astronomy and present classical insights in clear, modern English and Hindi — empowering readers to learn, reflect, and understand the traditional framework behind every chart rather than relying on fear-based claims.
       </p>
 
       <h2 style={h2Style}>Founder &amp; Editorial Methodology</h2>
-      {/* TODO: Replace [Founder Name] and [Short Bio/Credentials] with your real name, background, and study credentials */}
       <div style={{ background: "rgba(245, 158, 11, 0.08)", border: "1px solid rgba(245, 158, 11, 0.28)", borderRadius: 12, padding: "16px 18px", margin: "14px 0" }}>
         <p style={{ margin: "0 0 6px" }}>
-          <strong>Founder &amp; Lead Maintainer:</strong> [Founder Name]
+          <strong>Founder &amp; Lead Maintainer:</strong> Abhishek Kumar Singh
         </p>
         <p style={{ margin: 0, fontSize: 14, color: "rgba(241,231,208,0.85)" }}>
-          [Short Bio/Credentials — e.g., Software engineer and student of classical Parashari Jyotish focused on faithful astronomical computation, clear bilingual documentation, and educational tools.]
+          Software engineer and dedicated student of classical Parashari Jyotish focused on accurate Sidereal astronomical computation, clear bilingual (English &amp; Hindi) documentation, and free educational astrology tools for everyday seekers.
         </p>
       </div>
       <p>
