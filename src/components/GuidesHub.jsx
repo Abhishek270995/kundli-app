@@ -102,7 +102,14 @@ export function GuidesIndexPage({ lang = "en", onNavigate }) {
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 20 }}>
-          {filtered.map((guide) => (
+          {filtered.map((guide) => {
+            const loc = hi && guide.hi ? guide.hi : null;
+            const gTitle = loc?.title || guide.title;
+            const gExcerpt = loc?.excerpt || guide.excerpt;
+            const gCategory = loc?.category || guide.category;
+            const gReadTime = loc?.readTime || guide.readTime;
+            const gAuthor = loc?.author || guide.author;
+            return (
             <article
               key={guide.slug}
               style={{
@@ -118,9 +125,9 @@ export function GuidesIndexPage({ lang = "en", onNavigate }) {
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 10 }}>
                   <span style={{ fontSize: 11, fontWeight: 800, color: "#F59E0B", background: "rgba(245,158,11,0.14)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 10, padding: "2px 9px" }}>
-                    {guide.category}
+                    {gCategory}
                   </span>
-                  <span style={{ fontSize: 11.5, color: "rgba(241,231,208,0.65)" }}>{guide.readTime}</span>
+                  <span style={{ fontSize: 11.5, color: "rgba(241,231,208,0.65)" }}>{gReadTime}</span>
                 </div>
                 <h2 style={{ color: "#FDE68A", fontSize: 19, fontWeight: 800, margin: "0 0 10px", lineHeight: 1.35 }}>
                   <a
@@ -134,29 +141,41 @@ export function GuidesIndexPage({ lang = "en", onNavigate }) {
                     }}
                     style={{ color: "inherit", textDecoration: "none" }}
                   >
-                    {guide.title}
+                    {gTitle}
                   </a>
                 </h2>
                 <p style={{ fontSize: 13.5, color: "rgba(241,231,208,0.82)", lineHeight: 1.65, margin: "0 0 16px" }}>
-                  {guide.excerpt}
+                  {gExcerpt}
                 </p>
               </div>
               <div style={{ borderTop: "1px solid rgba(212,175,55,0.16)", paddingTop: 12, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12 }}>
                 <span style={{ color: "rgba(241,231,208,0.65)" }}>
-                  {guide.author} · {guide.datePublished}
+                  {gAuthor} · {guide.datePublished}
                 </span>
-                <span style={{ color: "#F59E0B", fontWeight: 800 }}>Read Guide →</span>
+                <span style={{ color: "#F59E0B", fontWeight: 800 }}>{hi ? "लेख पढ़ें →" : "Read Guide →"}</span>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
   );
 }
 
-export function GuideArticlePage({ slug, onNavigate }) {
+export function GuideArticlePage({ slug, lang = "en", onNavigate }) {
+  const hi = lang === "hi";
   const guide = GUIDES.find((g) => g.slug === slug) || GUIDES[0];
+  const loc = hi && guide.hi ? guide.hi : null;
+  const gTitle = loc?.title || guide.title;
+  const gExcerpt = loc?.excerpt || guide.excerpt;
+  const gCategory = loc?.category || guide.category;
+  const gReadTime = loc?.readTime || guide.readTime;
+  const gAuthor = loc?.author || guide.author;
+  const gAuthorRole = loc?.authorRole || guide.authorRole;
+  const gSections = loc?.sections || guide.sections;
+  const gCtaLabel = loc?.ctaTool?.label || guide.ctaTool.label;
+  const gCtaDesc = loc?.ctaTool?.desc || guide.ctaTool.desc;
   const related = GUIDES.filter((g) => guide.relatedSlugs.includes(g.slug));
 
   const articleSchema = {
@@ -199,46 +218,46 @@ export function GuideArticlePage({ slug, onNavigate }) {
 
       <nav aria-label="Breadcrumb" style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)", marginBottom: 14 }}>
         <a href="/" onClick={(e) => { if (onNavigate) { e.preventDefault(); onNavigate("/"); } }} style={{ color: "#F3D37A", textDecoration: "none" }}>
-          Home
+          {hi ? "होम" : "Home"}
         </a>
         <span style={{ margin: "0 8px", opacity: 0.55 }}>&gt;</span>
         <a href="/guides" onClick={(e) => { if (onNavigate) { e.preventDefault(); onNavigate("/guides"); } }} style={{ color: "#F3D37A", textDecoration: "none" }}>
-          Guides
+          {hi ? "ज्ञान केंद्र" : "Guides"}
         </a>
         <span style={{ margin: "0 8px", opacity: 0.55 }}>&gt;</span>
-        <span>{guide.title}</span>
+        <span>{gTitle}</span>
       </nav>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 10 }}>
         <span style={{ fontSize: 11.5, fontWeight: 800, color: "#F59E0B", background: "rgba(245,158,11,0.14)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 10, padding: "2px 10px" }}>
-          {guide.category}
+          {gCategory}
         </span>
-        <span style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)" }}>{guide.readTime}</span>
-        <span style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)" }}>· Published {guide.datePublished}</span>
-        <span style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)" }}>· Updated {guide.dateModified}</span>
+        <span style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)" }}>{gReadTime}</span>
+        <span style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)" }}>· {hi ? "प्रकाशित" : "Published"} {guide.datePublished}</span>
+        <span style={{ fontSize: 12.5, color: "rgba(241,231,208,0.7)" }}>· {hi ? "अद्यतन" : "Updated"} {guide.dateModified}</span>
       </div>
 
       <h1 style={{ color: "#FDE68A", fontSize: 30, fontWeight: 900, margin: "0 0 12px", lineHeight: 1.28 }}>
-        {guide.title}
+        {gTitle}
       </h1>
-      <p style={{ fontSize: 15.5, color: "rgba(241,231,208,0.86)", margin: "0 0 22px" }}>{guide.excerpt}</p>
+      <p style={{ fontSize: 15.5, color: "rgba(241,231,208,0.86)", margin: "0 0 22px" }}>{gExcerpt}</p>
 
       {/* Author Byline */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(212,175,55,0.2)", borderRadius: 12, marginBottom: 24 }}>
         <img src="/logo.webp" alt="Jyotish Paramarsh" width="40" height="40" style={{ width: 40, height: 40, borderRadius: "50%", border: "1.5px solid #F59E0B" }} />
         <div>
-          <div style={{ fontSize: 13.5, fontWeight: 800, color: "#FDE68A" }}>{guide.author}</div>
-          <div style={{ fontSize: 12, color: "rgba(241,231,208,0.7)" }}>{guide.authorRole}</div>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: "#FDE68A" }}>{gAuthor}</div>
+          <div style={{ fontSize: 12, color: "rgba(241,231,208,0.7)" }}>{gAuthorRole}</div>
         </div>
       </div>
 
       {/* Table of Contents */}
       <div style={{ background: "rgba(245,158,11,0.07)", border: "1px solid rgba(245,158,11,0.25)", borderRadius: 12, padding: "14px 18px", marginBottom: 28 }}>
         <div style={{ fontSize: 12.5, fontWeight: 800, color: "#FDE68A", textTransform: "uppercase", letterSpacing: 0.7, marginBottom: 8 }}>
-          Table of Contents
+          {hi ? "विषय-सूची" : "Table of Contents"}
         </div>
         <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13.5, lineHeight: 1.9 }}>
-          {guide.sections.map((sec) => (
+          {gSections.map((sec) => (
             <li key={sec.id}>
               <a href={`#${sec.id}`} style={{ color: "#F3D37A", textDecoration: "none" }}>
                 {sec.heading}
@@ -249,7 +268,7 @@ export function GuideArticlePage({ slug, onNavigate }) {
       </div>
 
       {/* Article Body */}
-      {guide.sections.map((sec) => (
+      {gSections.map((sec) => (
         <section key={sec.id} id={sec.id} style={{ marginBottom: 26 }}>
           <h2 style={{ color: "#FDE68A", fontSize: 21, fontWeight: 800, margin: "24px 0 10px", borderBottom: "1px solid rgba(212,175,55,0.18)", paddingBottom: 6 }}>
             {sec.heading}
@@ -291,13 +310,13 @@ export function GuideArticlePage({ slug, onNavigate }) {
       {/* Internal Calculator CTA */}
       <div style={{ background: "linear-gradient(135deg, rgba(45, 27, 82, 0.72), rgba(20, 12, 40, 0.9))", border: "1.5px solid rgba(245,158,11,0.5)", borderRadius: 14, padding: "20px 22px", margin: "28px 0" }}>
         <div style={{ fontSize: 12, fontWeight: 800, color: "#F59E0B", letterSpacing: 0.8, textTransform: "uppercase", marginBottom: 4 }}>
-          Try It With Your Birth Chart
+          {hi ? "अपनी जन्म कुंडली पर जांचें" : "Try It With Your Birth Chart"}
         </div>
         <h3 style={{ color: "#FDE68A", fontSize: 18, fontWeight: 800, margin: "0 0 6px" }}>
-          {guide.ctaTool.label}
+          {gCtaLabel}
         </h3>
         <p style={{ fontSize: 13.5, color: "rgba(241,231,208,0.85)", margin: "0 0 14px" }}>
-          {guide.ctaTool.desc}
+          {gCtaDesc}
         </p>
         <a
           href={`/astrology-tools/${guide.ctaTool.slug}`}
@@ -310,7 +329,7 @@ export function GuideArticlePage({ slug, onNavigate }) {
           className="gold-cta-btn"
           style={{ display: "inline-block", padding: "10px 20px", fontSize: 13.5, textDecoration: "none" }}
         >
-          {guide.ctaTool.label} →
+          {gCtaLabel} →
         </a>
       </div>
 

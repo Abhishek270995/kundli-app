@@ -5566,7 +5566,7 @@ export default function App() {
         {/* ── DEDICATED GUIDES HUB & LEGAL TRUST PAGES ── */}
         {mainSection === "guides" && (
           activeGuideSlug
-            ? <GuideArticlePage slug={activeGuideSlug} onNavigate={navigateToPath} />
+            ? <GuideArticlePage slug={activeGuideSlug} lang={lang} onNavigate={navigateToPath} />
             : <GuidesIndexPage lang={lang} onNavigate={navigateToPath} />
         )}
         {mainSection === "about" && <AboutPage lang={lang} onNavigate={navigateToPath} />}
