@@ -13,6 +13,103 @@ export const GUIDE_CATEGORIES = [
 
 export const GUIDES = [
   {
+    slug: "makar-sankranti-2027-date-punya-kaal-guide",
+    title: "Makar Sankranti 2027: Exact Date, Punya Kaal Muhurat, Rituals & Remedies",
+    metaTitle: "Makar Sankranti 2027 Date, Punya Kaal & City Timings | Jyotish Paramarsh",
+    metaDescription: "Verified Makar Sankranti 2027 date (Friday, January 15, 2027), Sankranti moment, city-wise Punya Kaal and Maha Punya Kaal timings, significance of Uttarayan, and traditional daan practices.",
+    excerpt: "Exact Makar Sankranti 2027 date (January 15, 2027), why it shifts after sunset on Jan 14, city-wise Punya Kaal & Maha Punya Kaal timings across 10 Indian cities, and traditional observances.",
+    category: "Panchang & Muhurat",
+    readTime: "7 min read",
+    author: "Jyotish Paramarsh Editorial Desk",
+    authorRole: "Classical Parashari Research & Sidereal Astronomy",
+    datePublished: "2026-12-29",
+    dateModified: "2026-12-29",
+    ctaTool: {
+      slug: "choghadiya-calculator",
+      label: "Check Live Choghadiya & Punya Kaal Muhurat",
+      desc: "View exact sunrise-to-sunset Choghadiya, Abhijit Muhurat, and Rahu Kaal timings for your city before performing Surya Arghya or Daan."
+    },
+    relatedSlugs: ["rashifal-2027-yearly-horoscope", "vimshottari-dasha-sequence-guide"],
+    sections: [
+      {
+        id: "makar-sankranti-overview",
+        heading: "Makar Sankranti 2027 Date & Timings at a Glance",
+        paragraphs: [
+          "Makar Sankranti marks one of the most auspicious astronomical turning points in the Hindu calendar—the exact moment the Sun (Surya) leaves Sagittarius (Dhanu) and enters Capricorn (Makara), ushering in Uttarayan (the Sun's northward journey) and the close of the inauspicious Kharmas period.",
+          "Because Makar Sankranti follows the solar sidereal cycle rather than the lunar tithi, it falls in mid-January every year. Below are the exact verified dates and Punya Kaal windows for Makar Sankranti 2027 (New Delhi IST reference)."
+        ],
+        table: {
+          headers: ["Detail", "Timing (IST — New Delhi Reference)"],
+          rows: [
+            ["Festival Day", "Friday, January 15, 2027"],
+            ["Sankranti Moment (Sun enters Makara)", "Thursday, January 14, 2027 — ~9:14 PM IST"],
+            ["Punya Kaal Muhurat", "07:15 AM to 05:46 PM (10 hrs 31 mins)"],
+            ["Maha Punya Kaal Muhurat", "07:15 AM to 09:00 AM (1 hr 45 mins)"],
+            ["Sankranti Nakshatra", "Uttara Bhadrapada"]
+          ]
+        }
+      },
+      {
+        id: "why-january-15",
+        heading: "Why Is Makar Sankranti Observed on January 15 in 2027 (Not January 14)?",
+        paragraphs: [
+          "According to classical Drik Panchang rules, when the solar Sankranti occurs after sunset, all sacred bathing (snan), worship (puja), and charity (daan) activities are shifted to the next sunrise. Since the Sun enters Capricorn around 9:14 PM IST on Thursday, January 14, 2027—well after sunset across India—the daytime Punya Kaal begins at sunrise on Friday, January 15, 2027.",
+          "Note: A few local calendars or family traditions still note January 14 as the transit evening itself, and Lohri is celebrated on Thursday evening, January 14, 2027."
+        ]
+      },
+      {
+        id: "city-wise-timings",
+        heading: "City-Wise Punya Kaal & Maha Punya Kaal (January 15, 2027)",
+        paragraphs: [
+          "Because local sunrise and sunset shift slightly by longitude and latitude, use your city's exact window below (all times in IST):"
+        ],
+        table: {
+          headers: ["City", "Punya Kaal", "Maha Punya Kaal"],
+          rows: [
+            ["New Delhi", "07:15 AM – 05:46 PM", "07:15 AM – 09:00 AM"],
+            ["Mumbai", "07:14 AM – 06:21 PM", "07:14 AM – 09:05 AM"],
+            ["Kolkata", "06:19 AM – 05:13 PM", "06:19 AM – 08:08 AM"],
+            ["Chennai", "06:35 AM – 06:02 PM", "06:35 AM – 08:30 AM"],
+            ["Bengaluru", "06:45 AM – 06:12 PM", "06:45 AM – 08:40 AM"],
+            ["Hyderabad", "06:49 AM – 06:02 PM", "06:49 AM – 08:41 AM"],
+            ["Ahmedabad", "07:23 AM – 06:15 PM", "07:23 AM – 09:12 AM"],
+            ["Pune", "07:10 AM – 06:18 PM", "07:10 AM – 09:01 AM"],
+            ["Jaipur", "07:17 AM – 05:55 PM", "07:17 AM – 09:03 AM"],
+            ["Lucknow", "06:56 AM – 05:35 PM", "06:56 AM – 08:43 AM"]
+          ]
+        }
+      },
+      {
+        id: "regional-names",
+        heading: "Regional Names Across India",
+        paragraphs: [
+          "The same solar shift is celebrated under cherished regional traditions nationwide: Lohri (Punjab, Haryana, Delhi) on Thursday, January 14, 2027; Makar Sankranti / Khichdi (North & Central India, Bihar, UP, Jharkhand) on Friday, January 15, 2027; Thai Pongal (Tamil Nadu) on Friday, January 15, 2027; Uttarayan (Gujarat) on Friday, January 15, 2027; and Magh Bihu (Assam) on Friday, January 15, 2027."
+        ]
+      },
+      {
+        id: "significance-and-rituals",
+        heading: "Spiritual Significance & Traditional Observances",
+        paragraphs: [
+          "In Jyotish, Capricorn (Makara) is ruled by Saturn (Shani), the mythological son of the Sun (Surya). Makar Sankranti symbolizes Surya entering Shani's home—a timeless reminder of reconciliation, humility, and releasing old grievances. Moving into Uttarayan also brings gradually longer, brighter days associated with clarity, gratitude, and fresh beginnings. Once Kharmas concludes with Makar Sankranti, auspicious family events such as Vivah (weddings), Griha Pravesh (housewarming), and Namakaran resume during favorable Muhurat dates.",
+          "1. Sacred Bath (Snan) in Maha Punya Kaal: Bathing at sunrise—or adding a few drops of Ganga water and black sesame (til) to your home bath—marks renewal.",
+          "2. Surya Arghya (Sun Offering): Offer clean water mixed with a pinch of red flowers or kumkum to the rising Sun while chanting Om Suryaya Namaha or the Gayatri Mantra.",
+          "3. Sesame & Jaggery (Til-Gud): Sharing warm sweets made from sesame seeds and jaggery expresses goodwill ('Til-gud ghya ani god god bola').",
+          "4. Charity (Daan): Donating warm blankets, raw rice, urad dal (khichdi), sesame seeds, jaggery, or cooked meals to those in need is considered the most meaningful observance of the day.",
+          "5. Avoid Waste: Respect freshly harvested grain and keep your words kind and constructive—especially with elders and family members."
+        ]
+      },
+      {
+        id: "makar-sankranti-faq",
+        heading: "Frequently Asked Questions & Live Panchang",
+        paragraphs: [
+          "What is the best time for charity and puja on Makar Sankranti 2027? Aim for Maha Punya Kaal (07:15 AM – 09:00 AM IST in New Delhi; adjust by city using the table above). If you miss that window, the full Punya Kaal runs until sunset.",
+          "When is the next Sankranti after Makar Sankranti 2027? Kumbha Sankranti follows on Saturday, February 13, 2027.",
+          "Continue exploring live Tithi, Nakshatra, Rahu Kaal & Abhijit Muhurat on our Daily Hindu Panchang (/panchang), upcoming weddings & housewarming timings in Shubh Muhurat (/muhurat), and full 2027 festival calendar (/festivals)."
+        ]
+      }
+    ]
+  },
+  {
     slug: "rashifal-2027-yearly-horoscope",
     title: "Rashifal 2027: Complete Vedic Yearly Horoscope for All 12 Moon Signs",
     metaTitle: "Rashifal 2027: Complete Vedic Yearly Horoscope (12 Moon Signs) | Jyotish Paramarsh",
