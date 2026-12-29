@@ -888,7 +888,7 @@ export default function AstrologyToolsHub({
                   ✦ {isHi ? "संबंधित ज्योतिषीय टूल्स" : `More ${categoryMeta.labelEn} Tools`}
                 </div>
                 <h3 style={{ color: "#F8FAFC", fontSize: 18, fontWeight: 800, margin: "2px 0 0" }}>
-                  {isHi ? "इसी श्रेणी के अन्य प्रमुख कैलकुलेटर" : "Explore Related Specialized Engines"}
+                  {isHi ? "इसी श्रेणी के अन्य प्रमुख कैलकुलेटर" : "Explore Related Vedic Calculators"}
                 </h3>
               </div>
               <button
@@ -982,7 +982,7 @@ export default function AstrologyToolsHub({
           <span>•</span>
           <span style={{ color: "#34D399", fontWeight: 700 }}>5 Categories</span>
           <span>•</span>
-          <span style={{ color: "#34D399", fontWeight: 700 }}>100% Free Engine</span>
+          <span style={{ color: "#34D399", fontWeight: 700 }}>100% Free Vedic Tool</span>
         </div>
       </div>
 
@@ -1223,7 +1223,7 @@ export default function AstrologyToolsHub({
 
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid rgba(212, 175, 55, 0.15)", paddingTop: 10 }}>
                   <span style={{ fontSize: 11, color: "#34D399", fontWeight: 700 }}>
-                    ✓ {isHi ? "निःशुल्क उपयोग" : "Free Engine"}
+                    ✓ {isHi ? "निःशुल्क उपयोग" : "Free Tool"}
                   </span>
                   <span style={{ color: "#F59E0B", fontSize: 12.5, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4 }}>
                     {isHi ? "कैलकुलेटर खोलें →" : "Open Calculator →"}
@@ -1325,7 +1325,7 @@ function ToolBirthInputBar({
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
         <span style={{ fontSize: 13, color: "#FDE68A", fontWeight: 800 }}>
-          👤 {title || (isHi ? "जातक जन्म विवरण (वैयक्तिक गणना व फलादेश हेतु):" : "Natal Profile & Birth Details (Interactive Real-Time Engine):")}
+          👤 {title || (isHi ? "जातक जन्म विवरण (वैयक्तिक गणना व फलादेश हेतु):" : "Natal Profile & Birth Details (Live Vedic Calculation):")}
         </span>
         <div style={{ display: "flex", gap: 8 }}>
           <button
@@ -2507,7 +2507,8 @@ function GocharTransitTool({ corePlanets, ascendantDegree, userData, setUserData
   const moonLon = typeof corePlanets?.Moon === "number" ? corePlanets.Moon : (corePlanets?.Moon?.longitude || 116.5);
   const moonSignIdx = Math.floor(moonLon / 30);
   const ascSignIdx = Math.floor(ascendantDegree / 30);
-  const transits = calculateCurrentGochara(moonSignIdx, ascSignIdx);
+  const transits = calculateCurrentGochara(moonSignIdx, ascSignIdx, isHi ? "hi" : "en");
+  const todayLabel = new Date().toLocaleDateString(isHi ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" });
 
   return (
     <div>
@@ -2522,7 +2523,7 @@ function GocharTransitTool({ corePlanets, ascendantDegree, userData, setUserData
 
       <div style={{ background: "rgba(0,0,0,0.35)", padding: 18, borderRadius: 16, marginBottom: 20, border: "1px solid rgba(212,175,55,0.25)" }}>
         <div style={{ color: "#FDE68A", fontSize: 15, fontWeight: 800 }}>
-          {isHi ? "वास्तविक समय मंद-गामी ग्रह गोचर (२०२६–२०२७)" : "Real-Time Major Slow Planetary Transits (2026–2027)"}
+          {isHi ? `आज का वास्तविक समय ग्रह गोचर एवं नक्षत्र (${todayLabel})` : `Live Real-Time Planetary Transits & Nakshatras (${todayLabel})`}
         </div>
         <div style={{ color: "rgba(241,231,208,0.85)", fontSize: 13, marginTop: 6, lineHeight: 1.5 }}>
           {isHi
@@ -2533,15 +2534,20 @@ function GocharTransitTool({ corePlanets, ascendantDegree, userData, setUserData
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
         {(transits || []).map((t, idx) => {
-          const isFavorable = [3, 6, 11].includes(t.houseFromMoon) || (t.planet === "Jupiter" && [2, 5, 7, 9, 11].includes(t.houseFromMoon));
+          const isFavorable = t.isFavorable ?? ([3, 6, 11].includes(t.houseFromMoon) || (t.planet === "Jupiter" && [2, 5, 7, 9, 11].includes(t.houseFromMoon)));
           return (
             <div key={idx} style={{ background: "rgba(18, 12, 36, 0.88)", border: "1px solid rgba(212, 175, 55, 0.3)", borderRadius: 14, padding: "16px 18px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                <span style={{ color: "#F59E0B", fontSize: 16, fontWeight: 800 }}>{t.planet}</span>
+                <span style={{ color: "#F59E0B", fontSize: 16, fontWeight: 800 }}>{isHi ? (t.planetHi || t.planet) : t.planet}</span>
                 <span style={{ background: "rgba(245, 158, 11, 0.2)", color: "#FDE68A", padding: "3px 10px", borderRadius: 10, fontSize: 11.5, fontWeight: 700 }}>
-                  {t.currentSign} ({t.signSanskrit})
+                  {isHi ? (t.signHi || t.currentSign) : t.currentSign}{t.formattedDegree ? ` · ${t.formattedDegree}` : ""}
                 </span>
               </div>
+              {t.nakshatra && (
+                <div style={{ fontSize: 12, color: "#93C5FD", marginBottom: 5, fontWeight: 600 }}>
+                  {isHi ? `नक्षत्र: ${t.nakshatraHi} (चरण ${t.pada}) · स्वामी: ${t.nakshatraLord}` : `Nakshatra: ${t.nakshatra} (Pada ${t.pada}) · Lord: ${t.nakshatraLord}`}
+                </div>
+              )}
               <div style={{ fontSize: 12.5, color: "rgba(241,231,208,0.9)", lineHeight: 1.6 }}>
                 • {isHi ? `चंद्र से ${t.houseFromMoon}वां भाव` : `House ${t.houseFromMoon} from Moon`} · {isHi ? `लग्न से ${t.houseFromAsc}वां भाव` : `House ${t.houseFromAsc} from Lagna`}
               </div>

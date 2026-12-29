@@ -333,26 +333,55 @@ const SEEKER_TESTIMONIALS = [
 ];
 
 // ── NORTH INDIAN KUNDLI CHART ─────────────────────────────────────
-// Helper to extract formatted degree for a planet inside chart
+// Helper to extract formatted degree (DD°MM') and full DMS tooltip (DD°MM'SS") for a planet inside chart
+const formatArcDegMin = (val) => {
+  const num = parseFloat(val);
+  if (isNaN(num)) return "";
+  const norm = ((num % 30) + 30) % 30;
+  const totalMins = Math.floor(norm * 60 + 1e-9);
+  const d = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return `${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'`;
+};
+
+const formatArcDegMinSec = (val) => {
+  const num = parseFloat(val);
+  if (isNaN(num)) return "";
+  const norm = ((num % 30) + 30) % 30;
+  let totalSecs = Math.round(norm * 3600);
+  if (totalSecs >= 30 * 3600) totalSecs = 30 * 3600 - 1;
+  const d = Math.floor(totalSecs / 3600);
+  const m = Math.floor((totalSecs % 3600) / 60);
+  const s = totalSecs % 60;
+  return `${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'${String(s).padStart(2, "0")}"`;
+};
+
 const getPlanetDegree = (pName, houseData, planetData) => {
+  const p = planetData?.[pName];
   if (houseData?.planetDetails) {
     const detail = houseData.planetDetails.find(d => d.name === pName);
-    if (detail?.degree) return detail.degree;
+    if (detail?.degree && String(detail.degree).includes("'")) return detail.degree;
+    if (typeof detail?.deg === "number") return formatArcDegMin(detail.deg);
   }
-  const p = planetData?.[pName];
   if (p) {
-    if (p.formattedDegree) return p.formattedDegree;
+    if (p.formattedDegree && String(p.formattedDegree).includes("'")) return p.formattedDegree;
     if (p.degree) {
-      const num = parseFloat(p.degree);
-      if (!isNaN(num)) {
-        const degInt = Math.floor(num);
-        const mins = Math.floor((num - degInt) * 60);
-        return mins > 0 ? `${degInt}°${mins < 10 ? "0" : ""}${mins}'` : `${degInt}°`;
-      }
+      const formatted = formatArcDegMin(p.degree);
+      if (formatted) return formatted;
       return p.degree;
     }
   }
   return "";
+};
+
+const getPlanetDegreeDMS = (pName, houseData, planetData) => {
+  const detail = houseData?.planetDetails?.find(d => d.name === pName);
+  if (detail?.dms) return detail.dms;
+  const p = planetData?.[pName];
+  if (p?.dms) return p.dms;
+  if (typeof detail?.deg === "number") return formatArcDegMinSec(detail.deg);
+  if (p?.degree) return formatArcDegMinSec(p.degree);
+  return getPlanetDegree(pName, houseData, planetData);
 };
 
 // ── NORTH INDIAN KUNDLI CHART ─────────────────────────────────────
@@ -433,9 +462,13 @@ const NorthIndianChart = ({ houses, planetData, lang, hoveredHouse, setHoveredHo
           <g key={n} style={{ pointerEvents: "none" }}>
             {isLagna && (() => {
               const hasAscDeg = !!houses?.[1]?.ascDegree;
-              const badgeW = hasAscDeg ? (lang === "hi" ? 104 : 110) : (lang === "hi" ? 64 : 70);
+              const ascTooltip = houses?.[1]?.ascDegreeDMS
+                ? `D1 Lagna: ${houses[1].d1AscSign || houses[1].sign || ""} ${houses[1].ascDegreeDMS} (Lahiri Sidereal)`
+                : "";
+              const badgeW = hasAscDeg ? (lang === "hi" ? 112 : 118) : (lang === "hi" ? 64 : 70);
               return (
-                <g>
+                <g style={{ pointerEvents: "auto" }}>
+                  {ascTooltip && <title>{ascTooltip}</title>}
                   <rect
                     x={cx - badgeW / 2}
                     y={cy - 41}
@@ -451,9 +484,9 @@ const NorthIndianChart = ({ houses, planetData, lang, hoveredHouse, setHoveredHo
                     y={cy - 27}
                     textAnchor="middle"
                     fill="#FDE68A"
-                    fontSize="10.5"
+                    fontSize="10"
                     fontWeight="800"
-                    letterSpacing="0.4"
+                    letterSpacing="0.3"
                   >
                     {lang === "hi" ? "लग्न १" : "LAGNA 1"}{hasAscDeg ? ` ${houses[1].ascDegree}` : ""}
                   </text>
@@ -468,18 +501,25 @@ const NorthIndianChart = ({ houses, planetData, lang, hoveredHouse, setHoveredHo
             {planetsInHouse.map((pName, idx) => {
               const pObj = PLANETS.find(x => x.name === pName) || { symbol: pName.slice(0, 2), color: "#D4AF37" };
               const degStr = getPlanetDegree(pName, houseData, planetData);
-              const yBase = isLagna 
-                ? (totalPlanets <= 2 ? cy + 12 : cy + 6)
-                : (totalPlanets <= 2 ? cy + 6 : cy + 1);
-              const yOffset = yBase + idx * 16;
+              const dmsStr = getPlanetDegreeDMS(pName, houseData, planetData);
+              const d1Sign = houseData?.planetDetails?.find(d => d.name === pName)?.d1Sign || planetData?.[pName]?.sign || "";
+              const isCrowded = totalPlanets >= 4;
+              const symSize = isCrowded ? 11 : totalPlanets === 3 ? 11.5 : 12.5;
+              const degSize = isCrowded ? 8.5 : totalPlanets === 3 ? 9 : 9.5;
+              const rowGap = isCrowded ? 12.5 : totalPlanets === 3 ? 14 : 15.5;
+              const yBase = isLagna
+                ? (totalPlanets <= 2 ? cy + 12 : cy + 5)
+                : (totalPlanets <= 2 ? cy + 6 : cy + 0);
+              const yOffset = yBase + idx * rowGap;
 
               return (
-                <text key={idx} x={cx} y={yOffset} textAnchor="middle" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.85))" }}>
-                  <tspan fill={pObj.color} fontSize="13" fontWeight="800" letterSpacing="0.4">
+                <text key={idx} x={cx} y={yOffset} textAnchor="middle" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.85))", pointerEvents: "auto" }}>
+                  <title>{`${pName}${d1Sign ? ` (D1 ${d1Sign})` : ""}: ${dmsStr || degStr} — Lahiri Sidereal`}</title>
+                  <tspan fill={pObj.color} fontSize={symSize} fontWeight="800" letterSpacing="0.3">
                     {pObj.symbol}
                   </tspan>
                   {degStr && (
-                    <tspan fill="#FDE68A" fontSize="10.5" fontWeight="600" opacity="0.95">
+                    <tspan fill="#FDE68A" fontSize={degSize} fontWeight="600" opacity="0.95">
                       {" " + degStr}
                     </tspan>
                   )}
@@ -567,13 +607,17 @@ const SouthIndianChart = ({ houses, planetData, lang, hoveredHouse, setHoveredHo
 
             {isLagna && (() => {
               const hasAscDeg = !!houses?.[1]?.ascDegree;
-              const badgeW = hasAscDeg ? 56 : 38;
+              const ascTooltip = houses?.[1]?.ascDegreeDMS
+                ? `D1 Lagna: ${houses[1].d1AscSign || houses[1].sign || ""} ${houses[1].ascDegreeDMS} (Lahiri Sidereal)`
+                : "";
+              const badgeW = hasAscDeg ? 62 : 38;
               const badgeX = bx + W - badgeW - 5;
               return (
                 <g>
+                  {ascTooltip && <title>{ascTooltip}</title>}
                   <line x1={bx} y1={by} x2={bx + W} y2={by + W} stroke="#F59E0B" strokeWidth="1.5" strokeDasharray="3 3" opacity="0.6" />
                   <rect x={badgeX} y={by + 5} width={badgeW} height="15" rx="3" fill="rgba(245,158,11,0.25)" stroke="#F59E0B" strokeWidth="0.8" />
-                  <text x={badgeX + badgeW / 2} y={by + 15.5} textAnchor="middle" fill="#FDE68A" fontSize="7.5" fontWeight="700" letterSpacing="0.2">
+                  <text x={badgeX + badgeW / 2} y={by + 15.5} textAnchor="middle" fill="#FDE68A" fontSize="7.2" fontWeight="700" letterSpacing="0.15">
                     ASC{hasAscDeg ? ` ${houses[1].ascDegree}` : ""}
                   </text>
                 </g>
@@ -589,13 +633,17 @@ const SouthIndianChart = ({ houses, planetData, lang, hoveredHouse, setHoveredHo
             {planetsInBox.map((pName, idx) => {
               const pObj = PLANETS.find(x => x.name === pName) || { symbol: pName.slice(0, 2), color: "#D4AF37" };
               const degStr = getPlanetDegree(pName, houseData, planetData);
+              const dmsStr = getPlanetDegreeDMS(pName, houseData, planetData);
+              const d1Sign = houseData?.planetDetails?.find(d => d.name === pName)?.d1Sign || planetData?.[pName]?.sign || "";
+              const isCrowded = planetsInBox.length >= 4;
               return (
-                <text key={idx} x={bx + W / 2} y={by + 34 + idx * 15} textAnchor="middle" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.85))" }}>
-                  <tspan fill={pObj.color} fontSize="12.5" fontWeight="800">
+                <text key={idx} x={bx + W / 2} y={by + (isCrowded ? 30 : 34) + idx * (isCrowded ? 13 : 15)} textAnchor="middle" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.85))" }}>
+                  <title>{`${pName}${d1Sign ? ` (D1 ${d1Sign})` : ""}: ${dmsStr || degStr} — Lahiri Sidereal`}</title>
+                  <tspan fill={pObj.color} fontSize={isCrowded ? "11" : "12"} fontWeight="800">
                     {pObj.symbol}
                   </tspan>
                   {degStr && (
-                    <tspan fill="#FDE68A" fontSize="10" fontWeight="600" opacity="0.95">
+                    <tspan fill="#FDE68A" fontSize={isCrowded ? "8.5" : "9.5"} fontWeight="600" opacity="0.95">
                       {" " + degStr}
                     </tspan>
                   )}
@@ -6287,6 +6335,21 @@ export default function App() {
                     <p style={{ color: "rgba(241, 231, 208, 0.75)", fontSize: 13, margin: "2px 0 0" }}>
                       {hi ? currentDivInfo.descHi : currentDivInfo.descEn}
                     </p>
+                    {result.houses?.[1]?.ascDegree && (
+                      <div
+                        title={result.houses[1].ascDegreeDMS ? `D1 Lagna: ${result.lagnaSign} ${result.houses[1].ascDegreeDMS} (Exact unrounded Lahiri sidereal longitude)` : ""}
+                        style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 8, padding: "4px 10px", borderRadius: 8, background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.3)", fontSize: 11.5, color: "#FDE68A", fontWeight: 700 }}
+                      >
+                        <span>📐</span>
+                        <span>
+                          {hi ? `D1 लग्न अंश: ${result.lagnaSign} ${result.houses[1].ascDegree}` : `D1 Lagna: ${result.lagnaSign} ${result.houses[1].ascDegree}`}
+                          {result.houses[1].ascDegreeDMS ? ` (${result.houses[1].ascDegreeDMS})` : ""}
+                        </span>
+                        <span style={{ color: "rgba(241, 231, 208, 0.65)", fontWeight: 500 }}>
+                          {hi ? "· सटीक लाहिड़ी अयनमांश" : "· Exact Lahiri"}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: "flex", background: "rgba(11, 8, 25, 0.7)", border: "1px solid rgba(212, 175, 55, 0.3)", borderRadius: 20, padding: 3 }}>
@@ -6550,7 +6613,7 @@ export default function App() {
                         <span style={{ fontSize: 20, color: "#F59E0B" }}>🌀</span>
                         <div>
                           <h4 style={{ color: "#FDE68A", fontSize: 15.5, fontWeight: 800, margin: 0 }}>
-                            {hi ? "भाव चलित विश्लेषण व संधि बिंदु (Bhava Chalit Engine)" : "Bhava Chalit Engine & Cusp Analysis"}
+                            {hi ? "भाव चलित विश्लेषण व संधि बिंदु (Bhava Chalit Chakra)" : "Bhava Chalit Chakra & Cusp Analysis"}
                           </h4>
                           <span style={{ color: "rgba(241, 231, 208, 0.7)", fontSize: 12 }}>
                             {hi ? "श्रीपति पद्धति अनुसार वास्तविक भाव सीमाएं एवं ग्रह स्थानांतरण" : "Actual karmic house cusps & planetary shifts according to Sripati system"}
@@ -6938,7 +7001,7 @@ export default function App() {
                         <span style={{ fontSize: 24 }}>🕉️</span>
                         <div>
                           <div style={{ fontSize: 11.5, color: "#F59E0B", fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase" }}>
-                            MODULE 2 · NATAL PANCHANGA ENGINE
+                            {hi ? "जन्म पंचांग · पंच-अंग विवरण" : "JANAM PANCHANG · FIVE-LIMB ALMANAC"}
                           </div>
                           <h3 style={{ color: "#F3D37A", fontSize: 18, fontWeight: 800, margin: 0 }}>
                             {hi ? "जन्म कालीन पंचांग (Natal Birth Panchang)" : "Natal Birth Panchanga (Five Cosmic Limbs at Birth)"}
@@ -7029,7 +7092,7 @@ export default function App() {
                         <span style={{ fontSize: 24 }}>⭐</span>
                         <div>
                           <div style={{ fontSize: 11.5, color: "#F59E0B", fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase" }}>
-                            MODULE 5 · NAKSHATRA & AVAKAHADA ENGINE
+                            {hi ? "नक्षत्र एवं अवकहड़ा चक्र" : "NAKSHATRA & AVAKAHADA CHAKRA"}
                           </div>
                           <h3 style={{ color: "#F3D37A", fontSize: 18, fontWeight: 800, margin: 0 }}>
                             {hi ? "अवकहड़ा चक्र एवं नामाक्षर (Avakahada Chakra)" : "Avakahada Chakra & Lucky Name Syllables"}
@@ -7098,7 +7161,7 @@ export default function App() {
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <span style={{ fontSize: 18, color: "#F59E0B" }}>🌐</span>
                         <span style={{ color: "#FDE68A", fontSize: 14, fontWeight: 800 }}>
-                          {hi ? "जन्म समय खगोलीय गणना विवरण (Birth Data & Astronomical Engine)" : "Birth Astronomical Coordinates & Sidereal Time (Module 1)"}
+                          {hi ? "जन्म समय खगोलीय गणना विवरण (Sidereal Janam Ganana)" : "Birth Astronomical Coordinates & Sidereal Time (Janam Ganana)"}
                         </span>
                       </div>
                       <span style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.65)" }}>
@@ -9647,6 +9710,66 @@ export default function App() {
 
                           <p style={{ fontSize: 13.5, color: "rgba(241, 231, 208, 0.9)", lineHeight: 1.7, marginBottom: 10 }}>{d.interpretation}</p>
 
+                          {/* House Combination Score, Lord Placement & Active Yuti Pairs */}
+                          {(() => {
+                            const hc = result.kundliSynthesis?.houseCombinations?.[n];
+                            if (!hc) return null;
+                            return (
+                              <div
+                                onClick={e => e.stopPropagation()}
+                                style={{
+                                  marginTop: 8,
+                                  marginBottom: 8,
+                                  padding: "9px 11px",
+                                  borderRadius: 10,
+                                  background: "rgba(245, 158, 11, 0.06)",
+                                  border: "1px solid rgba(245, 158, 11, 0.2)"
+                                }}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 5 }}>
+                                  <span style={{ fontSize: 11, fontWeight: 800, color: "#FDE68A" }}>
+                                    🧩 {hi ? "भाव योग व स्वामी स्थिति" : "Combination & Lord Synthesis"}
+                                  </span>
+                                  <span style={{
+                                    fontSize: 10.5,
+                                    fontWeight: 800,
+                                    color: hc.tierColor,
+                                    background: "rgba(0,0,0,0.35)",
+                                    border: `1px solid ${hc.tierColor}`,
+                                    borderRadius: 8,
+                                    padding: "1px 7px"
+                                  }}>
+                                    {hc.score}/100 · {hc.tierLabel}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.85)", lineHeight: 1.5, marginBottom: hc.pairCombos?.length ? 6 : 0 }}>
+                                  <strong style={{ color: "#F3D37A" }}>{hi ? `${hc.lordHi} (भाव ${hc.lordHouse}):` : `${hc.lord} (in H${hc.lordHouse}):`}</strong> {hc.lordVerdict}
+                                </div>
+                                {hc.pairCombos?.length > 0 && (
+                                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginTop: 4 }}>
+                                    {hc.pairCombos.map((pair, pIdx) => (
+                                      <span
+                                        key={pIdx}
+                                        title={pair.meaning}
+                                        style={{
+                                          fontSize: 10.5,
+                                          fontWeight: 700,
+                                          padding: "2px 7px",
+                                          borderRadius: 6,
+                                          background: "rgba(16, 185, 129, 0.14)",
+                                          border: "1px solid rgba(16, 185, 129, 0.35)",
+                                          color: "#6EE7B7"
+                                        }}
+                                      >
+                                        ✦ {pair.name}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
+
                           {/* Incoming Graha Drishti (Planetary Aspects Falling on This House) */}
                           {(() => {
                             const hDrishti = result.drishtiAnalysis?.byHouse?.[n];
@@ -9746,7 +9869,7 @@ export default function App() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
                       <div>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#F59E0B", fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
-                          <span>⚡</span> MODULE 7 · YOGA & DOSHA DIAGNOSTIC ENGINE
+                          <span>⚡</span> {hi ? "योग एवं दोष समीक्षा" : "YOGA & DOSHA ANALYSIS"}
                         </div>
                         <h3 style={{ color: "#F3D37A", fontSize: 20, fontWeight: 800, margin: 0 }}>
                           {hi ? "वैदिक दोष व योग संपूर्ण निदान एवं शास्त्रीय उपाय" : "Comprehensive Vedic Dosha Diagnostics & Remedial Shields"}
@@ -9945,7 +10068,7 @@ export default function App() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
                       <div>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#F59E0B", fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
-                          <span>⚖️</span> MODULE 8 · SHADBALA & ASHTAKAVARGA ENGINE
+                          <span>⚖️</span> {hi ? "षड्बल एवं सर्वाष्टकवर्ग बल" : "SHADBALA & ASHTAKAVARGA STRENGTH"}
                         </div>
                         <h3 style={{ color: "#F3D37A", fontSize: 20, fontWeight: 800, margin: 0 }}>
                           {hi ? "षड्बल ग्रह सामर्थ्य एवं सर्वाष्टकवर्ग चक्र (337 बिंदु)" : "Six-Fold Planetary Strengths (Shadbala) & Sarvashtakavarga Matrix"}
@@ -10078,16 +10201,356 @@ export default function App() {
               );
             })()}
 
-            {/* ── TAB 9: LIFE AREAS ── */}
-            {tab === "life" && (
-              <div>
-                <SectionCard icon="🌿" title={t.sec.health} content={result.health} />
-                <SectionCard icon="💰" title={t.sec.wealth} content={result.wealth} />
-                <SectionCard icon="📚" title={t.sec.education} content={result.education} />
-                <SectionCard icon="🏆" title={t.sec.career} content={result.career} />
-                <SectionCard icon="💑" title={t.sec.marriage} content={result.marriage} />
-              </div>
-            )}
+            {/* ── TAB 9: LIFE AREAS & PERSONALIZED SYNTHESIS ── */}
+            {tab === "life" && (() => {
+              const ks = result.kundliSynthesis;
+              return (
+                <div style={{ animation: "fadeInCard 0.4s ease" }}>
+                  {ks && (
+                    <>
+                      {/* 1. Overall Life Blueprint Strength Card */}
+                      <div className="glass-card" style={{ padding: "24px 26px", marginBottom: 20, border: "1px solid rgba(245, 158, 11, 0.35)" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+                          <div style={{ flex: "1 1 300px" }}>
+                            <div style={{ fontSize: 11.5, fontWeight: 800, color: "#F59E0B", letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 5 }}>
+                              ✦ {hi ? "व्यक्तिगत समग्र कुंडली संश्लेषण (ग्रह-भाव-दृष्टि-दशा)" : "PERSONALIZED KUNDLI SYNTHESIS · PLANETS × HOUSES × DRISHTI × DASHA"}
+                            </div>
+                            <h3 style={{ color: "#FDE68A", fontSize: 20, fontWeight: 800, margin: "0 0 6px" }}>
+                              {hi ? `${result.name} जी का जीवन क्षेत्र व ग्रह-योग विश्लेषण` : `${result.name}'s Real-Life Sector Predictions & Combinations`}
+                            </h3>
+                            <p style={{ color: "rgba(241, 231, 208, 0.8)", fontSize: 13, margin: 0, lineHeight: 1.6 }}>
+                              {hi
+                                ? "यह विश्लेषण आपके प्रत्येक भाव के ग्रह, सभी सक्रिय युति योग, भावेश की स्थिति, पूर्ण ग्रह दृष्टियां, सर्वाष्टकवर्ग बिंदु, सक्रिय दशा, आत्मकारक व नाड़ी विवाह योग को मिलाकर तैयार किया गया है।"
+                                : "Synthesizes every house's occupants, all active 2-planet Yuti pairs, house lord placements, 100% Graha Drishtis, SAV bindus, active Dasha, Atmakaraka, and Nadi marriage triggers."}
+                            </p>
+                          </div>
+                          <div style={{
+                            minWidth: 150,
+                            textAlign: "center",
+                            background: "rgba(15, 10, 32, 0.8)",
+                            border: `1.5px solid ${ks.overallTier?.color || "#F59E0B"}`,
+                            borderRadius: 14,
+                            padding: "14px 18px"
+                          }}>
+                            <div style={{ fontSize: 11, color: "rgba(241, 231, 208, 0.7)", textTransform: "uppercase", letterSpacing: 0.8 }}>
+                              {hi ? "समग्र जीवन बल" : "Overall Chart Score"}
+                            </div>
+                            <div style={{ fontSize: 32, fontWeight: 900, color: ks.overallTier?.color || "#FDE68A", lineHeight: 1.1, margin: "4px 0" }}>
+                              {ks.overallScore}<span style={{ fontSize: 15, opacity: 0.7 }}>/100</span>
+                            </div>
+                            <div style={{ fontSize: 12, fontWeight: 700, color: ks.overallTier?.color || "#FDE68A" }}>
+                              {ks.overallTier?.label}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Strongest & Growth Sectors */}
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12, marginTop: 18 }}>
+                          <div style={{ background: "rgba(16, 185, 129, 0.08)", border: "1px solid rgba(16, 185, 129, 0.3)", borderRadius: 12, padding: "12px 14px" }}>
+                            <div style={{ fontSize: 11.5, fontWeight: 800, color: "#34D399", marginBottom: 6 }}>
+                              🚀 {hi ? "सबसे प्रबल जीवन क्षेत्र (Peak Strengths)" : "Strongest Life Sectors"}
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              {(ks.strongestSectors || []).map(s => (
+                                <div key={s.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "rgba(241, 231, 208, 0.92)" }}>
+                                  <span>{s.icon} {s.title}</span>
+                                  <strong style={{ color: "#34D399" }}>{s.score}/100</strong>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          <div style={{ background: "rgba(245, 158, 11, 0.08)", border: "1px solid rgba(245, 158, 11, 0.3)", borderRadius: 12, padding: "12px 14px" }}>
+                            <div style={{ fontSize: 11.5, fontWeight: 800, color: "#FCD34D", marginBottom: 6 }}>
+                              🧭 {hi ? "विशेष ध्यान देने योग्य क्षेत्र (Growth Focus)" : "Areas Requiring Conscious Focus"}
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                              {(ks.growthSectors || []).map(s => (
+                                <div key={s.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, color: "rgba(241, 231, 208, 0.92)" }}>
+                                  <span>{s.icon} {s.title}</span>
+                                  <strong style={{ color: "#FCD34D" }}>{s.score}/100</strong>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 1B. Live Today's Sky & Nakshatra Snapshot Banner */}
+                      {result.liveTransits?.planets?.length > 0 && (
+                        <div className="glass-card" style={{ padding: "16px 20px", marginBottom: 20, border: "1px solid rgba(96, 165, 250, 0.28)", background: "rgba(15, 18, 42, 0.72)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                            <div style={{ fontSize: 12.5, fontWeight: 800, color: "#93C5FD" }}>
+                              🛰️ {hi ? `आज की वास्तविक ग्रह व नक्षत्र स्थिति (${result.liveTransits.dateFormatted}) — लाहिड़ी गोचर` : `Today's Live Planetary & Nakshatra Alignment (${result.liveTransits.dateFormatted}) — Lahiri Gochara`}
+                            </div>
+                            <span style={{ fontSize: 11, color: "rgba(241, 231, 208, 0.72)" }}>
+                              {hi ? "नीचे प्रत्येक भविष्यवाणी इन्हीं गोचर, नक्षत्र व जन्म-कुंडली योगों से जुड़ी है" : "Every prediction below links directly to these live transits, Nakshatras & natal placements"}
+                            </span>
+                          </div>
+                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                            {result.liveTransits.planets.slice(0, 6).map(tp => (
+                              <div
+                                key={tp.planet}
+                                style={{
+                                  fontSize: 11,
+                                  padding: "5px 9px",
+                                  borderRadius: 8,
+                                  background: tp.isFavorable ? "rgba(16, 185, 129, 0.1)" : "rgba(245, 158, 11, 0.1)",
+                                  border: `1px solid ${tp.isFavorable ? "rgba(16, 185, 129, 0.35)" : "rgba(245, 158, 11, 0.32)"}`,
+                                  color: "rgba(241, 231, 208, 0.92)"
+                                }}
+                              >
+                                <strong style={{ color: tp.isFavorable ? "#6EE7B7" : "#FDE68A" }}>{hi ? tp.planetHi : tp.planet}</strong>
+                                {" · "}
+                                {hi ? tp.signHi : tp.currentSign} {tp.formattedDegree}
+                                {" · "}
+                                <span style={{ color: "#93C5FD" }}>{hi ? `${tp.nakshatraHi} (च.${tp.pada})` : `${tp.nakshatra} P${tp.pada}`}</span>
+                                <span style={{ opacity: 0.75 }}> ({hi ? `चंद्र से ${tp.houseFromMoon}` : `H${tp.houseFromMoon}M`})</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 2. Active Planetary Conjunction Pairs (Yutis) */}
+                      {ks.allConjunctionPairs?.length > 0 && (
+                        <div className="glass-card" style={{ padding: "22px 24px", marginBottom: 20 }}>
+                          <h3 style={{ color: "#F3D37A", fontSize: 17, fontWeight: 800, margin: "0 0 6px" }}>
+                            🔗 {hi ? `आपकी कुंडली के सक्रिय ग्रह-युति योग (${ks.allConjunctionPairs.length} युतियां)` : `Active Planetary Conjunctions / Yutis in Your Chart (${ks.allConjunctionPairs.length})`}
+                          </h3>
+                          <p style={{ fontSize: 12.5, color: "rgba(241, 231, 208, 0.72)", margin: "0 0 14px" }}>
+                            {hi
+                              ? "एक ही भाव में बैठे दो या अधिक ग्रह मिलकर विशेष फल बनाते हैं। नीचे आपकी जन्म कुंडली की हर वास्तविक युति का प्रभाव दिया गया है।"
+                              : "Every 2-planet pair sharing the same house creates a distinct real-life signature. Below are all active Yutis in your natal chart."}
+                          </p>
+                          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+                            {ks.allConjunctionPairs.map((pair, idx) => (
+                              <div
+                                key={idx}
+                                style={{
+                                  background: "rgba(15, 10, 32, 0.72)",
+                                  border: "1px solid rgba(212, 175, 55, 0.25)",
+                                  borderLeft: `4px solid ${pair.tone === "auspicious" ? "#34D399" : pair.tone === "intense" ? "#F87171" : "#F59E0B"}`,
+                                  borderRadius: 12,
+                                  padding: "12px 14px"
+                                }}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 5 }}>
+                                  <span style={{ fontSize: 13.5, fontWeight: 800, color: "#FDE68A" }}>
+                                    {pair.name}
+                                  </span>
+                                  <span style={{ fontSize: 10.5, fontWeight: 700, color: "#F59E0B", background: "rgba(245,158,11,0.14)", padding: "2px 7px", borderRadius: 6 }}>
+                                    {hi ? `भाव ${pair.house}` : `H${pair.house}`}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: 12, color: "rgba(241, 231, 208, 0.86)", lineHeight: 1.55 }}>
+                                  {pair.meaning}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* 3. 8 Real-Life Sector Predictions */}
+                      <div className="glass-card" style={{ padding: "22px 24px", marginBottom: 20 }}>
+                        <h3 style={{ color: "#F3D37A", fontSize: 18, fontWeight: 800, margin: "0 0 6px" }}>
+                          🎯 {hi ? "जीवन के ८ प्रमुख क्षेत्रों में सटीक फलकथन" : "8 Core Life Sectors — Closest-to-Reality Synthesis"}
+                        </h3>
+                        <p style={{ fontSize: 12.5, color: "rgba(241, 231, 208, 0.72)", margin: "0 0 16px" }}>
+                          {hi
+                            ? "प्रत्येक क्षेत्र का स्कोर और भविष्यवाणी उस क्षेत्र के भाव, ग्रह योग, भावेश, ग्रह दृष्टि, बिंदु व दशा के संयुक्त आकलन से बनी है।"
+                            : "Each sector combines ruling houses, active conjunctions, lord placements, aspects, SAV bindus, and current Dasha periods."}
+                        </p>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))", gap: 16 }}>
+                          {(ks.sectorPredictions || []).map(sec => (
+                            <div
+                              key={sec.id}
+                              style={{
+                                background: "rgba(15, 10, 32, 0.78)",
+                                border: "1px solid rgba(212, 175, 55, 0.24)",
+                                borderTop: `3px solid ${sec.tierColor}`,
+                                borderRadius: 14,
+                                padding: "16px 18px",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: 10
+                              }}
+                            >
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                                <div style={{ fontSize: 15, fontWeight: 800, color: "#FDE68A" }}>
+                                  {sec.icon} {sec.title}
+                                </div>
+                                <span style={{
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  color: sec.tierColor,
+                                  background: "rgba(0,0,0,0.38)",
+                                  border: `1px solid ${sec.tierColor}`,
+                                  borderRadius: 8,
+                                  padding: "2px 8px",
+                                  whiteSpace: "nowrap"
+                                }}>
+                                  {sec.score}/100 · {sec.tierLabel}
+                                </span>
+                              </div>
+
+                              {/* Score Bar */}
+                              <div style={{ height: 6, borderRadius: 6, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+                                <div style={{ width: `${sec.score}%`, height: "100%", background: sec.tierColor, borderRadius: 6, transition: "width 0.4s ease" }} />
+                              </div>
+
+                              {/* Factor Pills */}
+                              {sec.factors?.length > 0 && (
+                                <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                                  {sec.factors.map((f, fIdx) => (
+                                    <span key={fIdx} style={{ fontSize: 10.5, color: "rgba(243, 211, 122, 0.92)", background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.25)", borderRadius: 6, padding: "2px 7px" }}>
+                                      {f}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+
+                              <p style={{ fontSize: 13, color: "rgba(241, 231, 208, 0.92)", lineHeight: 1.65, margin: 0 }}>
+                                {sec.prediction}
+                              </p>
+
+                              {/* Causal Basis: Why This Prediction Is Forming (Natal x Nakshatra x Live Transit) */}
+                              {sec.causalBasis && (
+                                <div style={{
+                                  background: "rgba(59, 130, 246, 0.08)",
+                                  border: "1px solid rgba(96, 165, 250, 0.25)",
+                                  borderRadius: 10,
+                                  padding: "10px 12px",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: 7
+                                }}>
+                                  <div style={{ fontSize: 11, fontWeight: 800, color: "#93C5FD", letterSpacing: 0.3 }}>
+                                    🔍 {hi ? "यह भविष्यवाणी क्यों बन रही है? (कुंडली × नक्षत्र × आज का गोचर)" : "Why This Prediction Is Forming (Natal × Nakshatra × Live Transit)"}
+                                  </div>
+                                  <div style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.9)", lineHeight: 1.55 }}>
+                                    {sec.causalBasis.whyText}
+                                  </div>
+
+                                  {sec.causalBasis.natalFactors?.length > 0 && (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                                      <div style={{ fontSize: 10, fontWeight: 700, color: "#FDE68A", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                                        {hi ? "जन्म कुंडली व नक्षत्र आधार:" : "Natal Chart & Nakshatra Basis:"}
+                                      </div>
+                                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                        {sec.causalBasis.natalFactors.map((nf, nIdx) => (
+                                          <span key={nIdx} style={{ fontSize: 10.2, color: "rgba(241, 231, 208, 0.88)", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(245, 158, 11, 0.22)", borderRadius: 5, padding: "2px 6px" }}>
+                                            {nf}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {sec.causalBasis.transitFactors?.length > 0 && (
+                                    <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                                      <div style={{ fontSize: 10, fontWeight: 700, color: "#6EE7B7", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                                        {hi ? `आज का लाइव गोचर (${sec.causalBasis.transitDate}):` : `Live Today's Transit (${sec.causalBasis.transitDate}):`}
+                                      </div>
+                                      <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                                        {sec.causalBasis.transitFactors.map((tf, tIdx) => (
+                                          <span
+                                            key={tIdx}
+                                            style={{
+                                              fontSize: 10.2,
+                                              color: tf.isFavorable ? "#A7F3D0" : "#FDE68A",
+                                              background: tf.isFavorable ? "rgba(16,185,129,0.12)" : "rgba(245,158,11,0.12)",
+                                              border: `1px solid ${tf.isFavorable ? "rgba(16,185,129,0.3)" : "rgba(245,158,11,0.28)"}`,
+                                              borderRadius: 5,
+                                              padding: "2px 6px"
+                                            }}
+                                          >
+                                            {tf.label}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {sec.causalBasis.dashaFactor && (
+                                    <div style={{ fontSize: 10.5, color: "#C4B5FD", fontWeight: 600 }}>
+                                      ⏱ {sec.causalBasis.dashaFactor}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              <div style={{ fontSize: 12, lineHeight: 1.55, display: "flex", flexDirection: "column", gap: 6, paddingTop: 8, borderTop: "1px solid rgba(212,175,55,0.14)" }}>
+                                <div><strong style={{ color: "#34D399" }}>✔ {hi ? "मुख्य शक्ति:" : "Key Strength:"}</strong> <span style={{ color: "rgba(241,231,208,0.85)" }}>{sec.strength}</span></div>
+                                <div><strong style={{ color: "#FBBF24" }}>⚠ {hi ? "सावधानी:" : "Watch Out:"}</strong> <span style={{ color: "rgba(241,231,208,0.85)" }}>{sec.watchOut}</span></div>
+                                <div><strong style={{ color: "#60A5FA" }}>🕉 {hi ? "व्यावहारिक उपाय:" : "Best Action:"}</strong> <span style={{ color: "rgba(241,231,208,0.85)" }}>{sec.action}</span></div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 4. 12-House Combination Matrix */}
+                      <div className="glass-card" style={{ padding: "22px 24px", marginBottom: 22 }}>
+                        <h3 style={{ color: "#F3D37A", fontSize: 18, fontWeight: 800, margin: "0 0 6px" }}>
+                          🏠 {hi ? "सभी १२ भावों के ग्रह-संयोजन व भावेश परिणाम" : "All 12 Houses — Complete Planetary Combination Matrix"}
+                        </h3>
+                        <p style={{ fontSize: 12.5, color: "rgba(241, 231, 208, 0.72)", margin: "0 0 14px" }}>
+                          {hi
+                            ? "हर भाव में उपस्थित ग्रह (एकल/युति/स्टेलियम), भावेश की स्थिति, पड़ने वाली पूर्ण दृष्टियां एवं सर्वाष्टकवर्ग बिंदुओं का संयुक्त स्कोर।"
+                            : "Occupants (single / Yuti pair / Stellium), lord destination, incoming full Drishtis, and SAV bindu score for every house 1–12."}
+                        </p>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 12 }}>
+                          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(hn => {
+                            const hc = ks.houseCombinations?.[hn];
+                            if (!hc) return null;
+                            return (
+                              <div
+                                key={hn}
+                                style={{
+                                  background: "rgba(15, 10, 32, 0.72)",
+                                  border: "1px solid rgba(212, 175, 55, 0.2)",
+                                  borderLeft: `4px solid ${hc.tierColor}`,
+                                  borderRadius: 12,
+                                  padding: "13px 15px"
+                                }}
+                              >
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginBottom: 5 }}>
+                                  <span style={{ fontSize: 13.5, fontWeight: 800, color: "#FDE68A" }}>
+                                    {hi ? `भाव ${hn}` : `H${hn}`} · {hi ? hc.signSanskrit : hc.sign}
+                                  </span>
+                                  <span style={{ fontSize: 11, fontWeight: 800, color: hc.tierColor }}>
+                                    {hc.score}/100 ({hc.savBindus}B)
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: 11, color: "#F59E0B", fontWeight: 700, marginBottom: 5 }}>
+                                  {hc.title} {hc.isStellium ? (hi ? "· ★ स्टेलियम योग" : "· ★ Stellium") : ""}
+                                </div>
+                                <div style={{ fontSize: 11.5, color: "rgba(241, 231, 208, 0.8)", marginBottom: 6 }}>
+                                  <strong>{hi ? "ग्रह:" : "Occupants:"}</strong>{" "}
+                                  {hc.occupants?.length > 0 ? hc.occupants.join(", ") : (hi ? "रिक्त भाव (स्वामी आधारित)" : "Empty (lord-driven)")}
+                                  {" · "}
+                                  <strong>{hi ? "स्वामी:" : "Lord:"}</strong> {hi ? hc.lordHi : hc.lord} → H{hc.lordHouse}
+                                </div>
+                                <div style={{ fontSize: 12, color: "rgba(241, 231, 208, 0.86)", lineHeight: 1.55 }}>
+                                  {hc.synthesis}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  <SectionCard icon="🌿" title={t.sec.health} content={result.health} />
+                  <SectionCard icon="💰" title={t.sec.wealth} content={result.wealth} />
+                  <SectionCard icon="📚" title={t.sec.education} content={result.education} />
+                  <SectionCard icon="🏆" title={t.sec.career} content={result.career} />
+                  <SectionCard icon="💑" title={t.sec.marriage} content={result.marriage} />
+                </div>
+              );
+            })()}
 
             {/* ── MODULE 9: DASHA TIMETABLE & REAL-TIME GOCHARA TRANSITS ── */}
             {tab === "predictions" && (() => {
@@ -10103,7 +10566,7 @@ export default function App() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(212,175,55,0.25)", paddingBottom: 14, marginBottom: 18, flexWrap: "wrap", gap: 10 }}>
                       <div>
                         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#F59E0B", fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 }}>
-                          <span>🔮</span> MODULE 9 · VIMSHOTTARI DASHA & REAL-TIME TRANSIT ENGINE
+                          <span>🔮</span> {hi ? "विंशोत्तरी दशा एवं गोचर फल" : "VIMSHOTTARI DASHA & LIVE GOCHARA"}
                         </div>
                         <h3 style={{ color: "#F3D37A", fontSize: 19, fontWeight: 800, margin: 0 }}>
                           {hi ? `वर्तमान सक्रिय महादशा: ${activeMaha.lord} (${activeMaha.startYear} – ${activeMaha.endYear})` : `Active Vimshottari Mahadasha: ${activeMaha.lord} (${activeMaha.startYear} – ${activeMaha.endYear})`}
@@ -10156,25 +10619,46 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 2026-2027 Real-Time Gochara Transits Hub */}
+                  {/* Real-Time Live Gochara Transits & Nakshatra Hub */}
                   <div className="glass-card" style={{ padding: "24px 26px", marginBottom: 20 }}>
-                    <h4 style={{ color: "#FDE68A", fontSize: 16.5, fontWeight: 800, marginBottom: 14, display: "flex", alignItems: "center", gap: 8 }}>
-                      <span>🪐</span> {hi ? "वर्ष 2026–2027 प्रमुख ग्रह गोचर प्रभाव (Real-Time Planetary Transits)" : "2026–2027 Major Planetary Transits (Gochara Impact)"}
+                    <h4 style={{ color: "#FDE68A", fontSize: 16.5, fontWeight: 800, marginBottom: 6, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span>🪐</span>
+                      <span>
+                        {hi
+                          ? `आज का वास्तविक ग्रह गोचर व नक्षत्र स्थिति (${result.liveTransits?.dateFormatted || ""})`
+                          : `Today's Live Planetary Transits & Nakshatras (${result.liveTransits?.dateFormatted || ""})`}
+                      </span>
                     </h4>
+                    <p style={{ fontSize: 12.5, color: "rgba(241, 231, 208, 0.72)", margin: "0 0 14px" }}>
+                      {hi
+                        ? "नासा/JPL आधारित लाहिड़ी निरयन गणना द्वारा आज के सटीक ग्रह अंश, नक्षत्र, चरण तथा चंद्र/लग्न से भाव।"
+                        : "Computed live via NASA/JPL ephemeris (Lahiri sidereal) showing exact current degrees, Nakshatra, Pada, and houses from your natal Moon & Lagna."}
+                    </p>
 
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
                       {transits.map(tItem => (
                         <div key={tItem.planet} style={{ background: "rgba(11, 8, 25, 0.7)", border: "1px solid rgba(212, 175, 55, 0.25)", borderRadius: 12, padding: "14px 16px" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                            <span style={{ color: "#FDE68A", fontSize: 14.5, fontWeight: 800 }}>{tItem.planet}</span>
+                            <span style={{ color: "#FDE68A", fontSize: 14.5, fontWeight: 800 }}>
+                              {hi ? (tItem.planetHi || tItem.planet) : tItem.planet}
+                            </span>
                             <span style={{ fontSize: 11.5, padding: "2px 8px", borderRadius: 8, background: tItem.isFavorable ? "rgba(16,185,129,0.2)" : "rgba(245,158,11,0.2)", color: tItem.isFavorable ? "#34D399" : "#FDE68A", fontWeight: 700 }}>
                               {tItem.isFavorable ? (hi ? "शुभ गोचर" : "Favorable") : (hi ? "संयम अपेक्षित" : "Inner Growth")}
                             </span>
                           </div>
 
-                          <div style={{ fontSize: 12.5, color: "rgba(241, 231, 208, 0.8)", marginBottom: 4 }}>
-                            {hi ? `वर्तमान राशि: ${tItem.signSanskrit}` : `Current Transit: ${tItem.currentSign}`}
+                          <div style={{ fontSize: 12.5, color: "rgba(241, 231, 208, 0.88)", marginBottom: 3 }}>
+                            {hi
+                              ? `वर्तमान राशि: ${tItem.signSanskrit}${tItem.formattedDegree ? ` · ${tItem.formattedDegree}` : ""}`
+                              : `Current Transit: ${tItem.currentSign}${tItem.formattedDegree ? ` · ${tItem.formattedDegree}` : ""}`}
                           </div>
+                          {tItem.nakshatra && (
+                            <div style={{ fontSize: 11.8, color: "#93C5FD", marginBottom: 4, fontWeight: 600 }}>
+                              {hi
+                                ? `नक्षत्र: ${tItem.nakshatraHi} (चरण ${tItem.pada}) · स्वामी: ${tItem.nakshatraLord}`
+                                : `Nakshatra: ${tItem.nakshatra} (Pada ${tItem.pada}) · Lord: ${tItem.nakshatraLord}`}
+                            </div>
+                          )}
                           <div style={{ fontSize: 12, color: "#34D399", marginBottom: 6 }}>
                             {hi ? `चंद्र राशि से भाव ${tItem.houseFromMoon} | लग्न से भाव ${tItem.houseFromAsc}` : `House ${tItem.houseFromMoon} from Moon | House ${tItem.houseFromAsc} from Lagna`}
                           </div>

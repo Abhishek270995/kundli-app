@@ -20,6 +20,7 @@ import {
 import { calculateAtmakarakaAnalysis } from "./atmakarakaEngine.js";
 import { calculateNadiMarriagePrediction } from "./nadiJyotishEngine.js";
 import { calculateGrahaDrishtiAnalysis } from "./drishtiEngine.js";
+import { calculateKundliSynthesis } from "./kundliSynthesisEngine.js";
 
 /* -------------------------------------------------------------
    ZODIAC SIGNS & NAKSHATRAS
@@ -120,11 +121,12 @@ export function degreeToSign(deg) {
 export function getNakshatraInfo(deg) {
   const norm = ((deg % 360) + 360) % 360;
   const segment = 360 / 27;
-  const index = Math.floor(norm / segment);
-  const pada = Math.floor((norm % segment) / (segment / 4)) + 1;
-  const nak = NAKSHATRAS[index % 27];
+  const totalPadas = Math.min(107, Math.floor((norm * 108) / 360 + 1e-9));
+  const index = Math.floor(totalPadas / 4) % 27;
+  const pada = (totalPadas % 4) + 1;
+  const nak = NAKSHATRAS[index];
   return {
-    index: index % 27,
+    index,
     name: nak.name,
     hindi: nak.hindi,
     lord: nak.lord,
@@ -132,7 +134,7 @@ export function getNakshatraInfo(deg) {
     yoni: nak.yoni,
     nadi: nak.nadi,
     pada,
-    degInNak: norm % segment
+    degInNak: Math.max(0, norm - index * segment)
   };
 }
 
@@ -877,7 +879,7 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
   const tithiHi = TITHIS_HI[tithiIdx];
 
   const yogaDeg = ((sunDeg + moonDeg) % 360);
-  const yogaIdx = Math.floor(yogaDeg / (360 / 27)) % 27;
+  const yogaIdx = Math.min(26, Math.floor(((((yogaDeg % 360) + 360) % 360) * 27) / 360 + 1e-9));
   const yogaName = YOGAS_LIST[yogaIdx];
 
   const houses = {};
@@ -893,11 +895,17 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     };
   }
 
-  const ascDegInSign = ascDeg % 30;
-  const ascDegInt = Math.floor(ascDegInSign);
-  const ascMins = Math.floor((ascDegInSign - ascDegInt) * 60);
+  const ascDegInSign = ((ascDeg % 30) + 30) % 30;
+  const ascTotalMins = Math.floor(ascDegInSign * 60 + 1e-9);
+  const ascDegInt = Math.floor(ascTotalMins / 60);
+  const ascMins = ascTotalMins % 60;
+  let ascTotalSecs = Math.round(ascDegInSign * 3600);
+  if (ascTotalSecs >= 30 * 3600) ascTotalSecs = 30 * 3600 - 1;
+  const ascDegDMS = `${String(Math.floor(ascTotalSecs / 3600)).padStart(2, "0")}°${String(Math.floor((ascTotalSecs % 3600) / 60)).padStart(2, "0")}'${String(ascTotalSecs % 60).padStart(2, "0")}"`;
   if (houses[1]) {
-    houses[1].ascDegree = `${ascDegInt}°${ascMins < 10 ? "0" : ""}${ascMins}'`;
+    houses[1].ascDegree = `${String(ascDegInt).padStart(2, "0")}°${String(ascMins).padStart(2, "0")}'`;
+    houses[1].ascDegreeDMS = ascDegDMS;
+    houses[1].d1AscSign = ascSign.name;
   }
 
   const planetData = {};
@@ -909,14 +917,19 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     const nakInfo = getNakshatraInfo(deg);
     const evalData = evaluatePlanetStatus(planet, deg);
 
-    const degInSign = deg % 30;
-    const degInt = Math.floor(degInSign);
-    const mins = Math.floor((degInSign - degInt) * 60);
-    const formattedDeg = `${degInt}°${mins < 10 ? "0" : ""}${mins}'`;
+    const degInSign = ((deg % 30) + 30) % 30;
+    const totalMins = Math.floor(degInSign * 60 + 1e-9);
+    const degInt = Math.floor(totalMins / 60);
+    const mins = totalMins % 60;
+    const formattedDeg = `${String(degInt).padStart(2, "0")}°${String(mins).padStart(2, "0")}'`;
+    let totalSecs = Math.round(degInSign * 3600);
+    if (totalSecs >= 30 * 3600) totalSecs = 30 * 3600 - 1;
+    const formattedDMS = `${String(Math.floor(totalSecs / 3600)).padStart(2, "0")}°${String(Math.floor((totalSecs % 3600) / 60)).padStart(2, "0")}'${String(totalSecs % 60).padStart(2, "0")}"`;
 
     planetData[planet] = {
-      degree: (deg % 30).toFixed(2) + "°",
+      degree: degInSign.toFixed(2) + "°",
       formattedDegree: formattedDeg,
+      dms: formattedDMS,
       degInt,
       mins,
       totalDegree: deg.toFixed(2),
@@ -1220,15 +1233,148 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
   // 8. Sarvashtakavarga (SAV) Engine
   const ashtakavarga = calculateSarvashtakavarga(planets, ascSignIdx, lang);
 
-  // 9. Dasha & Transit Engine
+  // 9. Dasha & Real-Time Live Transit Engine (using astronomically exact current-date Lahiri sidereal positions)
   const detailedDashas = calculateDetailedDashas(moonNak, birthDate, lang);
-  const gocharaTransits = calculateCurrentGochara(moonSignIdx, ascSignIdx, lang);
+  const nowDate = new Date();
+  const livePlanetLons = calculatePlanets(nowDate);
+  const PLANET_HI_MAP = {
+    Sun: "सूर्य", Moon: "चंद्र", Mars: "मंगल", Mercury: "बुध",
+    Jupiter: "बृहस्पति", Venus: "शुक्र", Saturn: "शनि", Rahu: "राहु", Ketu: "केतु"
+  };
+  const TRANSIT_ORDER = ["Jupiter", "Saturn", "Rahu", "Ketu", "Sun", "Moon", "Mars", "Mercury", "Venus"];
+  const liveTransitList = TRANSIT_ORDER.map(pName => {
+    const lon = ((Number(livePlanetLons[pName]) || 0) % 360 + 360) % 360;
+    const sIdx = getSignIndex(lon);
+    const sObj = SIGNS[sIdx];
+    const tNak = getNakshatraInfo(lon);
+    const degInSign = lon % 30;
+    const totalMins = Math.floor(degInSign * 60 + 1e-9);
+    const tDegFmt = `${String(Math.floor(totalMins / 60)).padStart(2, "0")}°${String(totalMins % 60).padStart(2, "0")}'`;
+    const houseFromMoon = ((sIdx - moonSignIdx + 12) % 12) + 1;
+    const houseFromAsc = ((sIdx - ascSignIdx + 12) % 12) + 1;
+
+    let isFavorable = false;
+    let impactEn = "";
+    let impactHi = "";
+    if (pName === "Jupiter") {
+      isFavorable = [2, 5, 7, 9, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Auspicious Guru transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): expands wisdom, fortune, wealth, and relationship harmony.`
+        : `Reflective Guru transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): favors steady planning, mentorship, and patience before big leaps.`;
+      impactHi = isFavorable
+        ? `शुभ गुरु गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): ज्ञान, भाग्य, धन व पारिवारिक सौहार्द में वृद्धि।`
+        : `संयमित गुरु गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): बड़े निर्णयों से पूर्व धैर्य व मार्गदर्शन लाभदायक।`;
+    } else if (pName === "Saturn") {
+      isFavorable = [3, 6, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Strong Shani transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): boosts discipline, wins over rivals, and locks in lasting career gains.`
+        : `Karmic Shani transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): tests endurance, routine, and duty — steady effort yields permanent results.`;
+      impactHi = isFavorable
+        ? `बलशाली शनि गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): कार्यक्षेत्र में स्थिरता, प्रतिस्पर्धा में विजय व दीर्घकालिक लाभ।`
+        : `कर्म-परीक्षा शनि गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): धैर्य, अनुशासन व नियमित परिश्रम से स्थायी सिद्धि।`;
+    } else if (pName === "Rahu" || pName === "Ketu") {
+      isFavorable = [3, 6, 10, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Catalytic ${pName} transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): triggers breakthroughs, unconventional opportunities, and global reach.`
+        : `Mindful ${pName} transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): avoid hasty assumptions; prioritize clarity and inner detachment.`;
+      impactHi = isFavorable
+        ? `उत्प्रेरक ${PLANET_HI_MAP[pName]} गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): अचानक अवसर व नवीन दिशा में विस्तार।`
+        : `सजग ${PLANET_HI_MAP[pName]} गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): भ्रम व जल्दबाजी से बचकर स्पष्ट निर्णय लें।`;
+    } else if (pName === "Sun") {
+      isFavorable = [3, 6, 10, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Vital Surya transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): amplifies confidence, authority, and public visibility.`
+        : `Pacing Surya transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): protect rest and avoid ego friction with elders or leadership.`;
+      impactHi = isFavorable
+        ? `ऊर्जावान सूर्य गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): आत्मविश्वास, पद-प्रतिष्ठा व नेतृत्व में चमक।`
+        : `संयमित सूर्य गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): वरिष्ठों से विनम्रता रखें व विश्राम का ध्यान दें।`;
+    } else if (pName === "Moon") {
+      isFavorable = [1, 3, 6, 7, 10, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Today's Moon in ${sObj.name} (${tNak.name} Pada ${tNak.pada}, H${houseFromMoon} from natal Moon): supportive emotional rhythm and clear intuition.`
+        : `Today's Moon in ${sObj.name} (${tNak.name} Pada ${tNak.pada}, H${houseFromMoon} from natal Moon): keep today light, calm, and avoid impulsive reactions.`;
+      impactHi = isFavorable
+        ? `आज का चंद्रमा ${sObj.nameHi} (${tNak.hindi} चरण ${tNak.pada}, चंद्र से भाव ${houseFromMoon}): मन शांत, सकारात्मक व निर्णय स्पष्ट।`
+        : `आज का चंद्रमा ${sObj.nameHi} (${tNak.hindi} चरण ${tNak.pada}, चंद्र से भाव ${houseFromMoon}): आज आवेश से बचें व मन को शांत रखें।`;
+    } else if (pName === "Venus") {
+      isFavorable = [1, 2, 3, 4, 5, 8, 9, 11, 12].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Harmonious Venus transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): favors romance, diplomacy, comforts, and cashflow.`
+        : `Measured Venus transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): moderate luxury spending and keep relationship talk gentle.`;
+      impactHi = isFavorable
+        ? `शुभ शुक्र गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): प्रेम, सौहार्द, सुविधा व आर्थिक प्रवाह में अनुकूलता।`
+        : `संतुलित शुक्र गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): अनावश्यक खर्च व संबंधों में कटुता से बचें।`;
+    } else if (pName === "Mercury") {
+      isFavorable = [2, 4, 6, 8, 10, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Sharp Mercury transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): ideal for contracts, exams, networking, and smart trade.`
+        : `Careful Mercury transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): double-check messages, documents, and financial details.`;
+      impactHi = isFavorable
+        ? `तीक्ष्ण बुध गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): संवाद, परीक्षा, व्यापार व दस्तावेजों हेतु उत्तम।`
+        : `सावधान बुध गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): समझौतों व संदेशों को दो बार जांचें।`;
+    } else {
+      isFavorable = [3, 6, 11].includes(houseFromMoon);
+      impactEn = isFavorable
+        ? `Dynamic Mars transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): fuels courage, execution speed, and competitive edge.`
+        : `Restless Mars transit (H${houseFromMoon} from Moon, ${tNak.name} Pada ${tNak.pada}): channel energy into exercise and avoid needless conflict.`;
+      impactHi = isFavorable
+        ? `सक्रिय मंगल गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): पराक्रम, गति व प्रतिस्पर्धा में सफलता।`
+        : `उत्तेजक मंगल गोचर (चंद्र से भाव ${houseFromMoon}, ${tNak.hindi} चरण ${tNak.pada}): क्रोध नियंत्रित रखें व ऊर्जा को व्यायाम में लगाएं।`;
+    }
+
+    return {
+      planet: pName,
+      planetHi: PLANET_HI_MAP[pName] || pName,
+      currentSign: sObj.name,
+      signSanskrit: `${sObj.sanskrit} (${sObj.nameHi})`,
+      signHi: sObj.nameHi,
+      signIdx: sIdx,
+      formattedDegree: tDegFmt,
+      nakshatra: tNak.name,
+      nakshatraHi: tNak.hindi,
+      nakshatraLord: tNak.lord,
+      pada: tNak.pada,
+      houseFromMoon,
+      houseFromAsc,
+      isFavorable,
+      impact: isHi ? impactHi : impactEn
+    };
+  });
+
+  const liveTransitByPlanet = {};
+  liveTransitList.forEach(item => { liveTransitByPlanet[item.planet] = item; });
+  const liveTransits = {
+    dateISO: nowDate.toISOString().slice(0, 10),
+    dateFormatted: nowDate.toLocaleDateString(isHi ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric" }),
+    planets: liveTransitList,
+    byPlanet: liveTransitByPlanet
+  };
+
+  // Backward-compatible gocharaTransits powered by exact live ephemeris instead of static 2026/2027 signs
+  const gocharaTransits = liveTransitList;
 
   // 10. Jaimini Atmakaraka & Chara Karaka Engine
   const atmakaraka = calculateAtmakarakaAnalysis(planets, planetData, lang);
 
   // 11. Parashari Graha Drishti (Planetary Aspects, Virupa Strength & Impact)
   const drishtiAnalysis = calculateGrahaDrishtiAnalysis(planetData, houses, lang);
+
+  // 12. User-Specific House Combination & 8-Sector Real-Life Synthesis Engine
+  const kundliSynthesis = calculateKundliSynthesis({
+    name,
+    houses,
+    planetData,
+    planetHouseMap,
+    drishtiAnalysis,
+    ashtakavarga,
+    shadbala,
+    detailedDashas,
+    atmakaraka,
+    marriagePrediction,
+    nadiMarriage: marriagePrediction?.nadiPrediction || null,
+    liveTransits,
+    lang
+  });
 
   return {
     name,
@@ -1284,8 +1430,10 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     detailedDashas,
     dashaDetails: detailedDashas,
     gocharaTransits,
+    liveTransits,
     atmakaraka,
-    drishtiAnalysis
+    drishtiAnalysis,
+    kundliSynthesis
   };
 }
 
@@ -2276,7 +2424,7 @@ export function calculateDailyPanchang({ dateStr, lat = 28.6139, lon = 77.2090, 
 
   // 3. Yoga Calculation
   const sumDeg = ((sunNirayana + moonNirayana) % 360 + 360) % 360;
-  const yogaIndex = Math.floor(sumDeg / (360 / 27));
+  const yogaIndex = Math.min(26, Math.floor(((((sumDeg % 360) + 360) % 360) * 27) / 360 + 1e-9));
   const yogaName = YOGAS_LIST[yogaIndex] || YOGAS_LIST[0];
 
   // 4. Karana Calculation

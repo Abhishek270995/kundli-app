@@ -1418,7 +1418,7 @@ export default function DeluxeLifeReportDossier({
             ✦ OFFICIAL CERTIFICATE OF VEDIC AUTHENTICITY ✦
           </div>
           <div style={{ fontSize: 11.5, color: "rgba(241,231,208,0.8)", marginBottom: 12 }}>
-            Computed for <b>{nameUpper}</b> · Certificate Ref: <b>{reportCertId}</b> · Parashari Computational Engine
+            Computed for <b>{nameUpper}</b> · Certificate Ref: <b>{reportCertId}</b> · Parashari Jyotish Ganana
           </div>
           <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", borderTop: "1px solid rgba(212,175,55,0.25)", paddingTop: 10, fontSize: 11 }}>
             <div>

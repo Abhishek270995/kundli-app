@@ -14,7 +14,7 @@
  * 10. Interpretation & Report Engine Synthesizer
  */
 
-import { SIGNS, NAKSHATRAS, TITHIS_EN, TITHIS_HI, YOGAS_LIST, getSignIndex } from "./jyotishEngine.js";
+import { SIGNS, NAKSHATRAS, TITHIS_EN, TITHIS_HI, YOGAS_LIST, getSignIndex, calculatePlanets, getNakshatraInfo } from "./jyotishEngine.js";
 
 /* -------------------------------------------------------------
    1. BIRTH DATA ENGINE & SIDEREAL ASTRONOMY
@@ -201,13 +201,14 @@ export function calculateNatalBirthPanchang({ birthDate, lat, lon, sunDeg, moonD
   // 3. Nakshatra
   const moonNorm = ((numMoon % 360) + 360) % 360;
   const nakSegment = 360 / 27;
-  const nakIdx = Math.floor(moonNorm / nakSegment) % 27;
-  const nakPada = Math.floor((moonNorm % nakSegment) / (nakSegment / 4)) + 1;
+  const totalPadas = Math.min(107, Math.floor((moonNorm * 108) / 360 + 1e-9));
+  const nakIdx = Math.floor(totalPadas / 4) % 27;
+  const nakPada = (totalPadas % 4) + 1;
   const birthNak = NAKSHATRAS[nakIdx];
 
   // 4. Yoga
-  const yogaDeg = ((numSun + numMoon) % 360);
-  const yogaIdx = Math.floor(yogaDeg / nakSegment) % 27;
+  const yogaDeg = ((numSun + numMoon) % 360 + 360) % 360;
+  const yogaIdx = Math.min(26, Math.floor((yogaDeg * 27) / 360 + 1e-9));
   const yogaName = YOGAS_LIST[yogaIdx] || "Shubha";
   const inauspiciousYogas = ["Vishkambha", "Atiganda", "Shula", "Ganda", "Vyaghata", "Vajra", "Vyatipata", "Parigha", "Vaidhriti"];
   const isAuspiciousYoga = !inauspiciousYogas.includes(yogaName);
@@ -331,9 +332,9 @@ export function calculateAvakahadaChakra(moonDeg, ascDeg, lang = "en") {
   const moonSign = SIGNS[moonSignIdx];
 
   const moonNorm = ((numMoon % 360) + 360) % 360;
-  const nakSegment = 360 / 27;
-  const nakIdx = Math.floor(moonNorm / nakSegment) % 27;
-  const pada = Math.floor((moonNorm % nakSegment) / (nakSegment / 4)) + 1;
+  const totalPadas = Math.min(107, Math.floor((moonNorm * 108) / 360 + 1e-9));
+  const nakIdx = Math.floor(totalPadas / 4) % 27;
+  const pada = (totalPadas % 4) + 1;
   const nak = NAKSHATRAS[nakIdx];
 
   // 1. Varna (from Moon Sign)
@@ -497,7 +498,9 @@ export function calculateBhavaChalit(ascDeg, planets, lang = "en") {
     chalitHouses[chalitHouseNum].planetDetails.push({
       name: pName,
       deg: normPDeg % 30,
-      degree: formatDMS(normPDeg % 30)
+      degree: formatDegMinPad(normPDeg % 30),
+      dms: formatDegMinSecPad(normPDeg % 30),
+      d1Sign: SIGNS[getSignIndex(normPDeg)]?.name || ""
     });
 
     if (chalitHouseNum !== rashiHouseNum) {
@@ -554,23 +557,23 @@ export function getDivisionalSignIndex(longitudeDeg, division) {
     }
 
     case "D3": { // Drekkana (Decanates: 1st 0-10°=same, 2nd 10-20°=5th, 3rd 20-30°=9th)
-      const dec = Math.floor(degInSign / 10);
+      const dec = Math.min(2, Math.floor((degInSign * 3) / 30 + 1e-9));
       return (signIdx + dec * 4) % 12;
     }
 
     case "D4": { // Chaturthamsha (4 parts of 7°30': 1st=same, 2nd=4th, 3rd=7th, 4th=10th)
-      const part = Math.floor(degInSign / 7.5);
+      const part = Math.min(3, Math.floor((degInSign * 4) / 30 + 1e-9));
       return (signIdx + part * 3) % 12;
     }
 
     case "D7": { // Saptamsha (7 parts of 4°17'08.57": Odd starts same, Even starts 7th)
-      const part = Math.floor(degInSign / (30 / 7));
+      const part = Math.min(6, Math.floor((degInSign * 7) / 30 + 1e-9));
       const start = isOdd ? signIdx : (signIdx + 6) % 12;
       return (start + part) % 12;
     }
 
-    case "D9": { // Navamsha (9 parts of 3°20': Movable=same, Fixed=9th, Dual=5th)
-      const part = Math.floor(degInSign / (30 / 9));
+    case "D9": { // Navamsha (9 parts of 3°20': Movable=same, Fixed=9th, Dual=5th; Fire→Aries, Earth→Capricorn, Air→Libra, Water→Cancer)
+      const part = Math.min(8, Math.floor((degInSign * 9) / 30 + 1e-9));
       let start = signIdx;
       if ([1, 4, 7, 10].includes(signIdx)) { // Fixed
         start = (signIdx + 8) % 12;
@@ -580,19 +583,19 @@ export function getDivisionalSignIndex(longitudeDeg, division) {
       return (start + part) % 12;
     }
 
-    case "D10": { // Dasamsha (10 parts of 3°: Odd starts same, Even starts 9th)
-      const part = Math.floor(degInSign / 3);
+    case "D10": { // Dasamsha (10 parts of 3°00': Odd starts same, Even starts 9th)
+      const part = Math.min(9, Math.floor((degInSign * 10) / 30 + 1e-9));
       const start = isOdd ? signIdx : (signIdx + 8) % 12;
       return (start + part) % 12;
     }
 
     case "D12": { // Dwadasamsha (12 parts of 2°30': Starts same sign)
-      const part = Math.floor(degInSign / 2.5);
+      const part = Math.min(11, Math.floor((degInSign * 12) / 30 + 1e-9));
       return (signIdx + part) % 12;
     }
 
     case "D16": { // Shodashamsha (16 parts of 1°52'30": Movable Aries 0, Fixed Leo 4, Dual Sagittarius 8)
-      const part = Math.floor(degInSign / (30 / 16));
+      const part = Math.min(15, Math.floor((degInSign * 16) / 30 + 1e-9));
       let start = 0; // Aries
       if ([1, 4, 7, 10].includes(signIdx)) start = 4; // Leo
       else if ([2, 5, 8, 11].includes(signIdx)) start = 8; // Sagittarius
@@ -600,7 +603,7 @@ export function getDivisionalSignIndex(longitudeDeg, division) {
     }
 
     case "D20": { // Vimshamsha (20 parts of 1°30': Movable Aries 0, Fixed Sagittarius 8, Dual Leo 4)
-      const part = Math.floor(degInSign / 1.5);
+      const part = Math.min(19, Math.floor((degInSign * 20) / 30 + 1e-9));
       let start = 0;
       if ([1, 4, 7, 10].includes(signIdx)) start = 8;
       else if ([2, 5, 8, 11].includes(signIdx)) start = 4;
@@ -608,13 +611,13 @@ export function getDivisionalSignIndex(longitudeDeg, division) {
     }
 
     case "D24": { // Chaturvimshamsha (24 parts of 1°15': Odd Leo 4, Even Cancer 3)
-      const part = Math.floor(degInSign / 1.25);
+      const part = Math.min(23, Math.floor((degInSign * 24) / 30 + 1e-9));
       const start = isOdd ? 4 : 3;
       return (start + part) % 12;
     }
 
     case "D27": { // Saptavimshamsha / Bhamsa (27 parts of 1°06'40": Fire 0, Earth 3, Air 6, Water 9)
-      const part = Math.floor(degInSign / (30 / 27));
+      const part = Math.min(26, Math.floor((degInSign * 27) / 30 + 1e-9));
       const triplicity = signIdx % 4; // 0=Fire, 1=Earth, 2=Air, 3=Water
       const start = triplicity * 3;
       return (start + part) % 12;
@@ -637,7 +640,7 @@ export function getDivisionalSignIndex(longitudeDeg, division) {
     }
 
     case "D60": { // Shashtiamsha (60 parts of 30': Count starts from same sign)
-      const part = Math.floor(degInSign / 0.5);
+      const part = Math.min(59, Math.floor((degInSign * 60) / 30 + 1e-9));
       return (signIdx + part) % 12;
     }
 
@@ -667,9 +670,41 @@ export const SHODASHVARGA_LIST = [
 ];
 
 /**
+ * Formats an in-sign sidereal angle (0..30) as exact DD°MM' (truncated arcminutes, never integer-rounded)
+ */
+function formatDegMinPad(degInSign) {
+  const norm = ((Number(degInSign) || 0) % 30 + 30) % 30;
+  const totalMins = Math.floor(norm * 60 + 1e-9);
+  const d = Math.floor(totalMins / 60);
+  const m = totalMins % 60;
+  return `${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'`;
+}
+
+/**
+ * Formats an in-sign sidereal angle (0..30) as exact DD°MM'SS" with proper 60" carryover
+ */
+function formatDegMinSecPad(degInSign) {
+  const norm = ((Number(degInSign) || 0) % 30 + 30) % 30;
+  let totalSecs = Math.round(norm * 3600);
+  if (totalSecs >= 30 * 3600) totalSecs = 30 * 3600 - 1;
+  const d = Math.floor(totalSecs / 3600);
+  const m = Math.floor((totalSecs % 3600) / 60);
+  const s = totalSecs % 60;
+  return `${String(d).padStart(2, "0")}°${String(m).padStart(2, "0")}'${String(s).padStart(2, "0")}"`;
+}
+
+/**
  * Builds house mapping for any specified divisional chart
+ * Always computes slice sign index from exact unrounded floating-point D1 sidereal longitude (Lahiri Ayanamsa).
  */
 export function buildDivisionalChartData(planets, ascDeg, chartId) {
+  const normAscDeg = ((Number(ascDeg) || 0) % 360 + 360) % 360;
+  const d1AscInSign = normAscDeg % 30;
+  const d1AscSignIdx = Math.floor(normAscDeg / 30);
+  const d1AscFormatted = formatDegMinPad(d1AscInSign);
+  const d1AscDMS = formatDegMinSecPad(d1AscInSign);
+  const d1AscSignName = SIGNS[d1AscSignIdx]?.name || "";
+
   let targetAscSignIdx;
 
   if (chartId === "CHANDRA") {
@@ -677,10 +712,16 @@ export function buildDivisionalChartData(planets, ascDeg, chartId) {
   } else if (chartId === "SURYA") {
     targetAscSignIdx = getSignIndex(planets["Sun"] || 0);
   } else if (chartId === "CHALIT") {
-    // Return Chalit houses directly
-    return calculateBhavaChalit(ascDeg, planets).chalitHouses;
+    // Return Chalit houses directly with exact D1 Lagna longitude attached
+    const chalitHouses = calculateBhavaChalit(normAscDeg, planets).chalitHouses;
+    if (chalitHouses?.[1]) {
+      chalitHouses[1].ascDegree = d1AscFormatted;
+      chalitHouses[1].ascDegreeDMS = d1AscDMS;
+      chalitHouses[1].d1AscSign = d1AscSignName;
+    }
+    return chalitHouses;
   } else {
-    targetAscSignIdx = getDivisionalSignIndex(ascDeg, chartId);
+    targetAscSignIdx = getDivisionalSignIndex(normAscDeg, chartId);
   }
 
   const houses = {};
@@ -695,7 +736,16 @@ export function buildDivisionalChartData(planets, ascDeg, chartId) {
     };
   }
 
-  Object.entries(planets).forEach(([pName, pDeg]) => {
+  if (houses[1]) {
+    houses[1].ascDegree = d1AscFormatted;
+    houses[1].ascDegreeDMS = d1AscDMS;
+    houses[1].d1AscSign = d1AscSignName;
+    houses[1].d1AscDegInSign = d1AscInSign;
+  }
+
+  Object.entries(planets).forEach(([pName, rawDeg]) => {
+    const pDeg = ((Number(rawDeg) || 0) % 360 + 360) % 360;
+    const pDegInSign = pDeg % 30;
     let pSignIdx;
     if (chartId === "CHANDRA" || chartId === "SURYA") {
       pSignIdx = getSignIndex(pDeg);
@@ -709,8 +759,10 @@ export function buildDivisionalChartData(planets, ascDeg, chartId) {
         houses[h].planets.push(pName);
         houses[h].planetDetails.push({
           name: pName,
-          deg: pDeg % 30,
-          degree: `${Math.floor(pDeg % 30)}°`
+          deg: pDegInSign,
+          degree: formatDegMinPad(pDegInSign),
+          dms: formatDegMinSecPad(pDegInSign),
+          d1Sign: SIGNS[Math.floor(pDeg / 30)]?.name || ""
         });
         break;
       }
@@ -933,7 +985,8 @@ export function calculateComprehensiveDoshas(planetData, planetHouseMap, ascSign
     : "चंद्रमा को शुभ ग्रहों का संबल प्राप्त है। आपका मन स्थिर, सकारात्मक और भावनात्मक रूप से परिपक्व रहता है।";
 
   // ── 7. GANDMOOL DOSHA ──
-  const moonNakIdx = Math.floor((((planetData["Moon"]?.totalDegree || 0) % 360) + 360) % 360 / (360 / 27));
+  const moonNormForDosha = (((Number(planetData["Moon"]?.totalDegree) || 0) % 360) + 360) % 360;
+  const moonNakIdx = Math.min(26, Math.floor((moonNormForDosha * 27) / 360 + 1e-9));
   const gandmoolIndices = [0, 8, 9, 17, 18, 26]; // Ashwini, Ashlesha, Magha, Jyeshtha, Mula, Revati
   const isGandmool = gandmoolIndices.includes(moonNakIdx);
   const gandmoolStatus = isGandmool
@@ -1295,52 +1348,58 @@ export function calculateDetailedDashas(moonNak, birthDate, lang = "en") {
 }
 
 /**
- * Calculates Real-Time Planetary Transits (Gochara) for 2026/2027
+ * Calculates Real-Time Planetary Transits (Gochara) using live NASA/JPL Lahiri sidereal coordinates
  */
-export function calculateCurrentGochara(natalMoonSignIdx, natalAscSignIdx, lang = "en") {
+export function calculateCurrentGochara(natalMoonSignIdx, natalAscSignIdx, lang = "en", referenceDate = new Date()) {
   const isHi = lang === "hi";
+  const liveLons = calculatePlanets(referenceDate);
+  const PLANET_HI_MAP = {
+    Sun: "सूर्य", Moon: "चंद्र", Mars: "मंगल", Mercury: "बुध",
+    Jupiter: "बृहस्पति", Venus: "शुक्र", Saturn: "शनि", Rahu: "राहु", Ketu: "केतु"
+  };
+  const order = ["Saturn", "Jupiter", "Rahu", "Ketu", "Mars", "Sun", "Moon", "Mercury", "Venus"];
 
-  // Approximate real-time sidereal coordinates for major slow planets in 2026/2027:
-  // Saturn: Pisces (11)
-  // Jupiter: Gemini (2)
-  // Rahu: Aquarius (10)
-  // Ketu: Leo (4)
-  // Mars: Taurus (1)
-  const currentTransits = [
-    { planet: "Saturn", currentSign: "Pisces", signSanskrit: "Meena (मीन)", signIdx: 11 },
-    { planet: "Jupiter", currentSign: "Gemini", signSanskrit: "Mithuna (मिथुन)", signIdx: 2 },
-    { planet: "Rahu", currentSign: "Aquarius", signSanskrit: "Kumbha (कुंभ)", signIdx: 10 },
-    { planet: "Ketu", currentSign: "Leo", signSanskrit: "Simha (सिंह)", signIdx: 4 },
-    { planet: "Mars", currentSign: "Taurus", signSanskrit: "Vrishabha (वृषभ)", signIdx: 1 }
-  ];
-
-  return currentTransits.map(t => {
-    const houseFromMoon = ((t.signIdx - natalMoonSignIdx + 12) % 12) + 1;
-    const houseFromAsc = ((t.signIdx - natalAscSignIdx + 12) % 12) + 1;
+  return order.map(pName => {
+    const lon = ((Number(liveLons[pName]) || 0) % 360 + 360) % 360;
+    const signIdx = getSignIndex(lon);
+    const sObj = SIGNS[signIdx] || SIGNS[0];
+    const tNak = getNakshatraInfo(lon);
+    const degInSign = lon % 30;
+    const formattedDegree = formatDegMinPad(degInSign);
+    const houseFromMoon = ((signIdx - natalMoonSignIdx + 12) % 12) + 1;
+    const houseFromAsc = ((signIdx - natalAscSignIdx + 12) % 12) + 1;
 
     let impactEn, impactHi, isFavorable;
-    if (t.planet === "Jupiter") {
+    if (pName === "Jupiter") {
       isFavorable = [2, 5, 7, 9, 11].includes(houseFromMoon);
-      impactEn = isFavorable ? "Highly Auspicious: Expands wisdom, fortunes, familial harmony, and wealth." : "Inner Growth: Requires strategic planning in investments and career.";
-      impactHi = isFavorable ? "अत्यंत शुभ: ज्ञान, भाग्य, पारिवारिक सौहार्द और आर्थिक उन्नति में वृद्धि।" : "आंतरिक प्रगति: निवेश व करियर में रणनीतिक संयम अपेक्षित।";
-    } else if (t.planet === "Saturn") {
+      impactEn = isFavorable ? `Highly Auspicious (${tNak.name} Pada ${tNak.pada}): Expands wisdom, fortunes, familial harmony, and wealth.` : `Inner Growth (${tNak.name} Pada ${tNak.pada}): Requires strategic planning in investments and career.`;
+      impactHi = isFavorable ? `अत्यंत शुभ (${tNak.hindi} चरण ${tNak.pada}): ज्ञान, भाग्य, पारिवारिक सौहार्द और आर्थिक उन्नति में वृद्धि।` : `आंतरिक प्रगति (${tNak.hindi} चरण ${tNak.pada}): निवेश व करियर में रणनीतिक संयम अपेक्षित।`;
+    } else if (pName === "Saturn") {
       isFavorable = [3, 6, 11].includes(houseFromMoon);
-      impactEn = isFavorable ? "Victorious: Destroys competition, grants professional stability, and material gains." : "Karmic Maturation: Cultivates discipline, patience, and stamina.";
-      impactHi = isFavorable ? "विजयप्रद: विरोधियों पर विजय, कार्यक्षेत्र में स्थिरता व प्रचुर लाभ।" : "कर्मिक परिपक्वता: आत्म-अनुशासन, धैर्य व निरंतर पुरुषार्थ से सिद्धि।";
-    } else if (t.planet === "Rahu") {
+      impactEn = isFavorable ? `Victorious (${tNak.name} Pada ${tNak.pada}): Destroys competition, grants professional stability, and material gains.` : `Karmic Maturation (${tNak.name} Pada ${tNak.pada}): Cultivates discipline, patience, and stamina.`;
+      impactHi = isFavorable ? `विजयप्रद (${tNak.hindi} चरण ${tNak.pada}): विरोधियों पर विजय, कार्यक्षेत्र में स्थिरता व प्रचुर लाभ।` : `कर्मिक परिपक्वता (${tNak.hindi} चरण ${tNak.pada}): आत्म-अनुशासन, धैर्य व निरंतर पुरुषार्थ से सिद्धि।`;
+    } else if (pName === "Rahu" || pName === "Ketu") {
       isFavorable = [3, 6, 10, 11].includes(houseFromMoon);
-      impactEn = isFavorable ? "Sudden Breakthroughs: Accelerates high ambition and unique opportunities." : "Mindful Action: Demands transparency in agreements and emotional balance.";
-      impactHi = isFavorable ? "आकस्मिक अवसर: महत्वाकांक्षाओं की पूर्ति व नवीन कार्यक्षेत्र में विस्तार।" : "सजगता: समझौतों में पारदर्शिता व मानसिक एकाग्रता बनाए रखें।";
+      impactEn = isFavorable ? `Sudden Breakthroughs (${tNak.name} Pada ${tNak.pada}): Accelerates high ambition and unique opportunities.` : `Mindful Action (${tNak.name} Pada ${tNak.pada}): Demands transparency and emotional balance.`;
+      impactHi = isFavorable ? `आकस्मिक अवसर (${tNak.hindi} चरण ${tNak.pada}): महत्वाकांक्षाओं की पूर्ति व नवीन कार्यक्षेत्र में विस्तार।` : `सजगता (${tNak.hindi} चरण ${tNak.pada}): समझौतों में पारदर्शिता व मानसिक एकाग्रता बनाए रखें।`;
     } else {
-      isFavorable = [3, 6, 11].includes(houseFromMoon);
-      impactEn = isFavorable ? "Energizing & Favorable." : "Requires steady focus.";
-      impactHi = isFavorable ? "उत्साहवर्धक व फलदायक।" : "धैर्य व एकाग्रता अपेक्षित।";
+      isFavorable = [3, 6, 11].includes(houseFromMoon) || (pName === "Venus" && [1, 2, 4, 5, 8, 9, 12].includes(houseFromMoon)) || (pName === "Mercury" && [2, 4, 8, 10].includes(houseFromMoon));
+      impactEn = isFavorable ? `Energizing & Favorable (${tNak.name} Pada ${tNak.pada}).` : `Requires steady focus (${tNak.name} Pada ${tNak.pada}).`;
+      impactHi = isFavorable ? `उत्साहवर्धक व फलदायक (${tNak.hindi} चरण ${tNak.pada})।` : `धैर्य व एकाग्रता अपेक्षित (${tNak.hindi} चरण ${tNak.pada})।`;
     }
 
     return {
-      planet: t.planet,
-      currentSign: t.currentSign,
-      signSanskrit: t.signSanskrit,
+      planet: pName,
+      planetHi: PLANET_HI_MAP[pName] || pName,
+      currentSign: sObj.name,
+      signSanskrit: `${sObj.sanskrit} (${sObj.nameHi})`,
+      signHi: sObj.nameHi,
+      signIdx,
+      formattedDegree,
+      nakshatra: tNak.name,
+      nakshatraHi: tNak.hindi,
+      nakshatraLord: tNak.lord,
+      pada: tNak.pada,
       houseFromMoon,
       houseFromAsc,
       isFavorable,
