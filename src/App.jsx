@@ -17,6 +17,7 @@ import {
 } from "./jyotishEngine";
 import { getCoordinates } from "./geocode";
 import DeluxeLifeReportDossier from "./DeluxeLifeReportDossier";
+import { isRazorpayEnabled, launchRazorpayCheckout } from "./config/paymentConfig";
 import {
   getPlanetaryAvastha,
   detectPlanetaryConjunctions,
@@ -693,7 +694,7 @@ const CURRENCIES = {
 
 const PRODUCT_PRICES = {
   dakshina: { USD: "$1.99", EUR: "€1.99", GBP: "£1.49", CAD: "CA$2.49", AUD: "AU$2.99", AED: "AED 9", INR: "₹101" },
-  deluxeReport: { USD: "$4.99", EUR: "€4.49", GBP: "£3.99", CAD: "CA$6.49", AUD: "AU$7.49", AED: "AED 19", INR: "₹399" },
+  deluxeReport: { USD: "$9.99", EUR: "€8.99", GBP: "£7.99", CAD: "CA$13.49", AUD: "AU$14.99", AED: "AED 39", INR: "₹399" },
   annualReport: { USD: "$2.99", EUR: "€2.79", GBP: "£2.49", CAD: "CA$3.99", AUD: "AU$4.49", AED: "AED 12", INR: "₹249" },
   matchmakingReport: { USD: "$2.99", EUR: "€2.79", GBP: "£2.49", CAD: "CA$3.99", AUD: "AU$4.49", AED: "AED 12", INR: "₹249" },
   marriageTimingReport: { USD: "$2.99", EUR: "€2.79", GBP: "£2.49", CAD: "CA$3.99", AUD: "AU$4.49", AED: "AED 12", INR: "₹249" },
@@ -746,7 +747,7 @@ const detectDefaultCurrency = () => {
 };
 
 // ── MONETIZATION CHECKOUT MODAL ──────────────────────────────────
-const CheckoutModal = ({ item, onClose, onPaid, lang, currency = "USD", setCurrency, isAdmin = false }) => {
+const CheckoutModal = ({ item, onClose, onPaid, onUpsellDeluxe, lang, currency = "USD", setCurrency, isAdmin = false }) => {
   const [method, setMethod] = useState("paypal"); // "paypal" | "card"
   const [checkoutStep, setCheckoutStep] = useState("pay"); // "pay" | "verify" | "success"
   const [email, setEmail] = useState("");
@@ -806,9 +807,33 @@ const CheckoutModal = ({ item, onClose, onPaid, lang, currency = "USD", setCurre
       return;
     }
 
+    // Paid SKUs require a valid UTR / PayPal Tx ID so instant unlock stays honest on manual UPI/PayPal rails
+    const cleanTx = paypalTxId.trim();
+    if (!item.isDakshina) {
+      const minLen = isINR ? 10 : 8;
+      if (cleanTx.length < minLen) {
+        setVerifyErr(
+          isINR
+            ? (hi ? "कृपया अनलॉक करने हेतु कम से कम 10–12 अंकों का वैध UPI UTR / Ref नंबर दर्ज करें।" : "Please enter a valid 10–12 digit UPI UTR / Ref number from your payment receipt to unlock.")
+            : (hi ? "कृपया अनलॉक करने हेतु कम से कम 8 अक्षरों की PayPal Transaction ID दर्ज करें।" : "Please enter a valid PayPal Transaction ID (min 8 chars) from your receipt to unlock.")
+        );
+        return;
+      }
+    }
+
     const generatedOrderId = "JK-" + Math.floor(100000 + Math.random() * 900000);
     setOrderId(generatedOrderId);
     setCheckoutStep("success");
+    try {
+      if (typeof window !== "undefined" && typeof window.gtag === "function") {
+        window.gtag("event", "payment_submitted", {
+          sku: item.priceKey || (item.isDakshina ? "dakshina" : "report"),
+          currency: currCode,
+          value: parseFloat(cleanNumericVal) || 0,
+          method: isINR ? "upi_qr" : "paypal_me"
+        });
+      }
+    } catch (e) {}
 
     setTimeout(() => {
       onPaid && onPaid(item);
@@ -916,6 +941,29 @@ const CheckoutModal = ({ item, onClose, onPaid, lang, currency = "USD", setCurre
               <span>✉️</span> {hi ? "ईमेल पर रसीद भेजें / संपर्क करें" : "Send Receipt via Email / Contact Support"}
             </a>
 
+            {/* Phase 2 Post-Payment Upsell: Upgrade from single report to 50-Page Deluxe Dossier */}
+            {!item.isDakshina && item.priceKey !== "deluxeReport" && onUpsellDeluxe && (
+              <div style={{ background: "rgba(245,158,11,0.1)", border: "1px solid rgba(245,158,11,0.35)", borderRadius: 10, padding: "12px 14px", marginBottom: 12, textAlign: "left" }}>
+                <div style={{ fontSize: 12, fontWeight: 800, color: "#FDE68A", marginBottom: 3 }}>
+                  🎁 {hi ? "विशेष अपग्रेड: ५०-पेज डीलक्स कुंडली डॉजियर PDF" : "Complete Your Chart: 50-Page Deluxe Kundli Dossier PDF"}
+                </div>
+                <div style={{ fontSize: 11.5, color: "rgba(241,231,208,0.8)", marginBottom: 8, lineHeight: 1.45 }}>
+                  {hi
+                    ? "सभी १६ वर्ग कुंडलियां, संपूर्ण दशा चक्र, ग्रह दृष्टि, आत्मकारक व ८ जीवन क्षेत्रों की प्रिंट-रेडी PDF रिपोर्ट प्राप्त करें।"
+                    : "Download your printable 50-page heirloom PDF covering all 16 divisional charts, Dashas, Drishti, Atmakaraka & 8 life sectors."}
+                </div>
+                <button
+                  type="button"
+                  onClick={onUpsellDeluxe}
+                  style={{ width: "100%", padding: "8px 12px", borderRadius: 7, border: "1px solid #F59E0B", background: "rgba(245,158,11,0.2)", color: "#FDE68A", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}
+                >
+                  {hi
+                    ? `५०-पेज डीलक्स PDF अनलॉक करें (${PRODUCT_PRICES.deluxeReport[currency] || PRODUCT_PRICES.deluxeReport.USD}) →`
+                    : `Unlock 50-Page Deluxe PDF (${PRODUCT_PRICES.deluxeReport[currency] || PRODUCT_PRICES.deluxeReport.USD}) →`}
+                </button>
+              </div>
+            )}
+
             <button onClick={onClose} className="gold-cta-btn" style={{ padding: "10px 18px", fontSize: 13.5, width: "100%" }}>
               {hi ? "पूर्ण करें (Done)" : "Done / Continue"}
             </button>
@@ -962,8 +1010,12 @@ const CheckoutModal = ({ item, onClose, onPaid, lang, currency = "USD", setCurre
               <div style={{ marginBottom: 14 }}>
                 <label htmlFor="checkout-txid-input" style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13, fontWeight: 700, color: "#FDE68A", marginBottom: 6 }}>
                   <span>{isINR ? "📱" : "🅿️"}</span> {isINR
-                    ? (hi ? "UPI Transaction ID / 12-अंकों का UTR (वैकल्पिक)" : "UPI Transaction ID / 12-digit UTR (Optional)")
-                    : (hi ? "PayPal Transaction ID / ऑर्डर संदर्भ (वैकल्पिक)" : "PayPal Transaction ID / Order Ref (Optional)")}
+                    ? (item.isDakshina
+                        ? (hi ? "UPI Transaction ID / 12-अंकों का UTR (वैकल्पिक)" : "UPI Transaction ID / 12-digit UTR (Optional)")
+                        : (hi ? "UPI Transaction ID / 12-अंकों का UTR (अनलॉक हेतु अनिवार्य *)" : "UPI Transaction ID / 12-digit UTR (Required to Unlock *)"))
+                    : (item.isDakshina
+                        ? (hi ? "PayPal Transaction ID / ऑर्डर संदर्भ (वैकल्पिक)" : "PayPal Transaction ID / Order Ref (Optional)")
+                        : (hi ? "PayPal Transaction ID / ऑर्डर संदर्भ (अनलॉक हेतु अनिवार्य *)" : "PayPal Transaction ID / Order Ref (Required to Unlock *)"))}
                 </label>
                 <input
                   id="checkout-txid-input"
@@ -1198,8 +1250,50 @@ const CheckoutModal = ({ item, onClose, onPaid, lang, currency = "USD", setCurre
 
             {method === "paypal" ? (
               isINR ? (
-                /* ── INR UPI QR CODE (India Users) ── */
+                /* ── INR UPI QR CODE (India Users) + Optional Phase 3 Razorpay Instant Auto-Unlock ── */
                 <div style={{ background: "rgba(11,8,25,0.85)", border: "1.5px solid rgba(16,185,129,0.45)", borderRadius: 14, padding: "20px 16px", textAlign: "center", marginBottom: 16 }}>
+                  {isRazorpayEnabled() && (
+                    <div style={{ marginBottom: 14 }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          launchRazorpayCheckout({
+                            amountINR: cleanNumericVal,
+                            title: item.title,
+                            sku: item.priceKey || (item.isDakshina ? "dakshina" : "report"),
+                            email,
+                            phone,
+                            onSuccess: ({ paymentId, orderId: rzpOrderId }) => {
+                              setPaypalTxId(paymentId);
+                              setOrderId(rzpOrderId);
+                              setCheckoutStep("success");
+                              try {
+                                if (typeof window !== "undefined" && typeof window.gtag === "function") {
+                                  window.gtag("event", "payment_submitted", {
+                                    sku: item.priceKey || (item.isDakshina ? "dakshina" : "report"),
+                                    currency: "INR",
+                                    value: parseFloat(cleanNumericVal) || 0,
+                                    method: "razorpay"
+                                  });
+                                }
+                              } catch (e) {}
+                              onPaid && onPaid(item);
+                            },
+                            onError: (msg) => {
+                              if (msg) setVerifyErr(msg);
+                            }
+                          });
+                        }}
+                        className="gold-cta-btn"
+                        style={{ width: "100%", padding: "12px 16px", fontSize: 13.5, background: "linear-gradient(135deg, #10B981, #059669)", color: "#052E16", fontWeight: 800 }}
+                      >
+                        ⚡ {hi ? `Razorpay से तुरंत भुगतान व अनलॉक (${displayPrice})` : `Pay Instantly via Razorpay (${displayPrice})`}
+                      </button>
+                      <div style={{ fontSize: 11, color: "rgba(241,231,208,0.6)", marginTop: 6 }}>
+                        {hi ? "या नीचे दिए गए UPI QR कोड से सीधे भुगतान करें:" : "Or scan the direct UPI QR code below:"}
+                      </div>
+                    </div>
+                  )}
                   <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, marginBottom: 12 }}>
                     <span style={{ background: "rgba(16,185,129,0.15)", border: "1px solid rgba(16,185,129,0.5)", borderRadius: 12, padding: "4px 14px", color: "#34D399", fontSize: 12.5, fontWeight: 700 }}>
                       🔒 {hi ? `निर्धारित राशि: ${displayPrice}` : `Amount: ${displayPrice} (INR)`}
@@ -1538,6 +1632,11 @@ export default function App() {
 
   const handleSelectTab = (tabId) => {
     setTab(tabId);
+    if (tabId === "marriageTiming" && !unlockedMarriageReport && !isAdmin) {
+      trackJyotishEvent("paywall_viewed", { sku: "marriageTimingReport", currency });
+    } else if (tabId === "life" && !unlockedProReport && !isAdmin) {
+      trackJyotishEvent("paywall_viewed", { sku: "deluxeReport", currency });
+    }
     const parentPillar = TAB_PILLARS.find(p => p.id !== "all" && p.tabIds.includes(tabId));
     if (parentPillar && tabCategoryFilter !== "all") {
       setTabCategoryFilter(parentPillar.id);
@@ -2120,7 +2219,7 @@ export default function App() {
   const openNextStepAstrologer = () => {
     trackJyotishEvent("next_step_clicked", { step: "astrologer_priority_desk", language: lang });
     trackJyotishEvent("dakshina_initiated", { region_tab: "consultation_waitlist", amount: "priority_desk" });
-    const mailtoUrl = `mailto:teamjyotishparamarsh@gmail.com?subject=${encodeURIComponent("Priority Consultation Request for Natal Kundli (" + (form.name || "Native") + ")")}&body=${encodeURIComponent("Namaste Team Jyotish Paramarsh,\n\nI generated my Janam Kundli on Jyotish Paramarsh and would like to request a 1-on-1 consultation regarding my chart.\n\nNative Details:\nName: " + (form.name || "N/A") + "\nDOB: " + (form.dob || "N/A") + "\nTOB: " + (form.tob || "N/A") + "\nPOB: " + (form.pob || "N/A") + "\n\nPlease notify me with available astrologer slots.\n\nDhanyawad!")}`;
+    const mailtoUrl = `mailto:teamjyotishparamarsh@gmail.com?subject=${encodeURIComponent("Priority Consultation Waitlist Request for Natal Kundli (" + (form.name || "Native") + ")")}&body=${encodeURIComponent("Namaste Team Jyotish Paramarsh,\n\nI generated my Janam Kundli on Jyotish Paramarsh and would like to join the waitlist for 1-on-1 consultation regarding my chart.\n\nNative Details:\nName: " + (form.name || "N/A") + "\nDOB: " + (form.dob || "N/A") + "\nTOB: " + (form.tob || "N/A") + "\nPOB: " + (form.pob || "N/A") + "\n\nPlease notify me when astrologer slots open.\n\nDhanyawad!")}`;
     window.open(mailtoUrl, "_blank");
   };
 
@@ -2312,8 +2411,11 @@ export default function App() {
                   : "Request private email guidance with senior certified Parashari scholars for complex life choices."}
               </p>
             </div>
-            <div style={{ marginTop: 14, color: "#F59E0B", fontSize: 12.5, fontWeight: 800, display: "flex", alignItems: "center", gap: 5 }}>
-              <span>{hi ? "परामर्श प्रतीक्षा सूची" : "Join Priority Desk"}</span> <span>→</span>
+            <div style={{ marginTop: 14, color: "#F59E0B", fontSize: 12.5, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+              <span>{hi ? "प्रतीक्षा सूची से जुड़ें →" : "Join Waitlist →"}</span>
+              <span style={{ background: "rgba(245,158,11,0.14)", border: "1px solid rgba(245,158,11,0.35)", borderRadius: 8, padding: "2px 8px", fontSize: 11, color: "#FDE68A" }}>
+                {hi ? "शीघ्र आ रहा है" : "Coming Soon"}
+              </span>
             </div>
           </div>
         </div>
@@ -4820,10 +4922,20 @@ export default function App() {
           item={activeCheckout}
           isAdmin={isAdmin}
           onClose={() => setActiveCheckout(null)}
+          onUpsellDeluxe={() => {
+            trackJyotishEvent("payment_modal_opened", { sku: "deluxeReport", currency, source: "post_payment_upsell" });
+            setActiveCheckout({
+              title: hi ? "५०-पेज डीलक्स संपूर्ण जीवन कुंडली डॉजियर (PDF)" : "50-Page Deluxe Complete Kundli Dossier (PDF)",
+              price: PRODUCT_PRICES.deluxeReport[currency] || PRODUCT_PRICES.deluxeReport.USD,
+              priceKey: "deluxeReport",
+              icon: "📘",
+              isDakshina: false,
+              isDeluxeUnlock: true
+            });
+          }}
           onPaid={(purchasedItem) => {
-            setUnlockedProReport(true);
             const key = purchasedItem?.priceKey || activeCheckout?.priceKey;
-            if (activeCheckout?.isMarriageUnlock || key === "marriageReport") {
+            if (activeCheckout?.isMarriageUnlock || key === "marriageTimingReport" || key === "marriageReport") {
               try {
                 localStorage.setItem("jyotish_unlocked_marriage", "true");
                 setUnlockedMarriageReport(true);
@@ -7860,7 +7972,9 @@ export default function App() {
                               🎯 {hi ? "शीर्ष सटीक विवाह अवधि" : "Pinpoint Peak Marriage Window"}
                             </div>
                             <div style={{ fontSize: 17, color: "#FFF", fontWeight: 900, marginTop: 2 }}>
-                              {hi ? nadi.topWindow.rangeHi : nadi.topWindow.rangeEn}
+                              {(unlockedMarriageReport || isAdmin)
+                                ? (hi ? nadi.topWindow.rangeHi : nadi.topWindow.rangeEn)
+                                : (hi ? "🔒 अनलॉक कर तिथि देखें" : "🔒 Unlock Exact Dates")}
                             </div>
                             <div style={{ fontSize: 11.5, color: "#34D399", fontWeight: 800 }}>
                               {hi ? nadi.topWindow.ageLabelHi : nadi.topWindow.ageLabelEn} · {nadi.topWindow.probability}% {hi ? "प्रबलता" : "Lock"}
@@ -7916,12 +8030,24 @@ export default function App() {
                         <b style={{ color: "#A7F3D0" }}>{hi ? "नाड़ी शास्त्र निर्णय:" : "Nadi Shastra Verdict:"}</b> {nadi.promiseStatus}
                       </div>
 
-                      {/* 2. Exact Transit Marriage Windows Timeline */}
-                      <div style={{ marginBottom: 20 }}>
-                        <h4 style={{ color: "#FDE68A", fontSize: 14.5, fontWeight: 800, margin: "0 0 10px", display: "flex", alignItems: "center", gap: 6 }}>
+                      {/* 2. Exact Transit Marriage Windows Timeline (Phase 1 Soft-Gated) */}
+                      <div style={{ marginBottom: 20, position: "relative" }}>
+                        <h4 style={{ color: "#FDE68A", fontSize: 14.5, fontWeight: 800, margin: "0 0 10px", display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                           <span>⏳</span> {hi ? "सटीक नाड़ी विवाह समय खिड़कियां (गुरु व शनि गोचर गणना)" : "Exact Nadi Marriage Windows (Real Guru + Shani Transit Scanner)"}
+                          {!(unlockedMarriageReport || isAdmin) && (
+                            <span style={{ fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 8, background: "rgba(245,158,11,0.18)", border: "1px solid rgba(245,158,11,0.4)", color: "#FDE68A" }}>
+                              🔒 {hi ? "सटीक तिथियां लॉक" : "Exact Dates Locked"}
+                            </span>
+                          )}
                         </h4>
-                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+                        <div style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+                          gap: 12,
+                          filter: (unlockedMarriageReport || isAdmin) ? "none" : "blur(6px)",
+                          userSelect: (unlockedMarriageReport || isAdmin) ? "auto" : "none",
+                          pointerEvents: (unlockedMarriageReport || isAdmin) ? "auto" : "none"
+                        }}>
                           {(nadi.exactWindows || []).map((win, wIdx) => (
                             <div
                               key={wIdx}
@@ -7953,6 +8079,57 @@ export default function App() {
                             </div>
                           ))}
                         </div>
+
+                        {!(unlockedMarriageReport || isAdmin) && (
+                          <div style={{
+                            position: "absolute",
+                            inset: "30px 0 0 0",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: "rgba(11, 8, 25, 0.55)",
+                            borderRadius: 12,
+                            padding: 20,
+                            textAlign: "center"
+                          }}>
+                            <div style={{
+                              maxWidth: 420,
+                              background: "linear-gradient(135deg, rgba(28, 17, 52, 0.96), rgba(15, 10, 32, 0.98))",
+                              border: "1.5px solid rgba(245, 158, 11, 0.65)",
+                              borderRadius: 14,
+                              padding: "18px 22px",
+                              boxShadow: "0 12px 36px rgba(0,0,0,0.65)"
+                            }}>
+                              <div style={{ fontSize: 24, marginBottom: 6 }}>🔒</div>
+                              <div style={{ color: "#FDE68A", fontSize: 15, fontWeight: 800, marginBottom: 5 }}>
+                                {hi ? "सटीक नाड़ी विवाह तिथियां एवं शुभ माह अनलॉक करें" : "Unlock Exact Nadi Marriage Dates & Peak Months"}
+                              </div>
+                              <p style={{ color: "rgba(241, 231, 208, 0.82)", fontSize: 12.5, lineHeight: 1.5, margin: "0 0 12px" }}>
+                                {hi
+                                  ? "गुरु-शनि द्वि-गोचर द्वारा गणना की गई सभी सटीक विवाह अवधि व सर्वश्रेष्ठ विवाह माह तुरंत देखें (UPI / PayPal)।"
+                                  : "Instantly reveal all Guru-Shani double-transit marriage windows & peak wedding months using UPI QR or PayPal."}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  trackJyotishEvent("payment_modal_opened", { sku: "marriageTimingReport", currency });
+                                  setActiveCheckout({
+                                    title: hi ? "सटीक नाड़ी विवाह समय रिपोर्ट" : "Exact Nadi Marriage Timing Report",
+                                    price: unlockPrice,
+                                    priceKey: "marriageTimingReport",
+                                    icon: "💍",
+                                    isDakshina: false,
+                                    isMarriageUnlock: true
+                                  });
+                                }}
+                                className="gold-cta-btn"
+                                style={{ padding: "10px 18px", fontSize: 13.5, width: "100%" }}
+                              >
+                                {hi ? `अभी अनलॉक करें (${unlockPrice}) ✦` : `Unlock Exact Marriage Windows (${unlockPrice}) ✦`}
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       {/* 3. Nadi Spouse Decoding Grid */}
@@ -10308,6 +10485,43 @@ export default function App() {
                               </div>
                             ))}
                           </div>
+                        </div>
+                      )}
+
+                      {/* 1C. Phase 2 Respectful Deluxe PDF Banner (Non-blocking — all predictions stay visible) */}
+                      {!(unlockedProReport || isAdmin) && (
+                        <div className="glass-card" style={{ padding: "16px 20px", marginBottom: 20, background: "linear-gradient(135deg, rgba(45, 27, 82, 0.72), rgba(20, 12, 40, 0.85))", border: "1.5px solid rgba(245, 158, 11, 0.45)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 14 }}>
+                          <div style={{ flex: "1 1 280px" }}>
+                            <div style={{ fontSize: 11, fontWeight: 800, color: "#F59E0B", letterSpacing: 1, textTransform: "uppercase", marginBottom: 3 }}>
+                              📘 {hi ? "संपूर्ण जीवन कुंडली PDF डॉजियर (सेव 66%)" : "COMPLETE 50-PAGE DELUXE PDF DOSSIER · SAVE 66%"}
+                            </div>
+                            <div style={{ fontSize: 14.5, fontWeight: 800, color: "#FDE68A" }}>
+                              {hi ? "अपने सभी ८ जीवन क्षेत्र, १६ वर्ग कुंडलियां व दशा चक्र प्रिंट-रेडी PDF में सहेजें" : "Keep Your Full 8-Sector Synthesis, 16 Vargas & Dasha Blueprint as a Printable PDF"}
+                            </div>
+                            <div style={{ fontSize: 12, color: "rgba(241, 231, 208, 0.78)", marginTop: 3 }}>
+                              {hi ? "UPI QR / PayPal द्वारा तुरंत अनलॉक · किसी भी समय पुनः डाउनलोड करें" : "Instant unlock via UPI QR or PayPal · Download & share anytime"}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              trackJyotishEvent("payment_modal_opened", { sku: "deluxeReport", currency, source: "life_tab_banner" });
+                              setActiveCheckout({
+                                title: hi ? "५०-पेज डीलक्स संपूर्ण जीवन कुंडली डॉजियर (PDF)" : "50-Page Deluxe Complete Kundli Dossier (PDF)",
+                                price: PRODUCT_PRICES.deluxeReport[currency] || PRODUCT_PRICES.deluxeReport.USD,
+                                priceKey: "deluxeReport",
+                                icon: "📘",
+                                isDakshina: false,
+                                isDeluxeUnlock: true
+                              });
+                            }}
+                            className="gold-cta-btn"
+                            style={{ padding: "11px 20px", fontSize: 13.5, whiteSpace: "nowrap" }}
+                          >
+                            {hi
+                              ? `डीलक्स PDF अनलॉक करें (${PRODUCT_PRICES.deluxeReport[currency] || PRODUCT_PRICES.deluxeReport.USD}) ✦`
+                              : `Unlock Deluxe PDF (${PRODUCT_PRICES.deluxeReport[currency] || PRODUCT_PRICES.deluxeReport.USD}) ✦`}
+                          </button>
                         </div>
                       )}
 
