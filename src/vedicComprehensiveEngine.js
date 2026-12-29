@@ -1205,6 +1205,36 @@ export function calculateShadbala(planets, ascDeg, birthDate, lang = "en") {
 /**
  * Calculates Sarvashtakavarga (SAV) 12-house bindu points (Sum = 337)
  */
+export function getSAVHouseMeta(bindus, isHi = false) {
+  const n = Number(bindus) || 0;
+  if (n > 30) {
+    return {
+      status: isHi ? "अति शुभ (उच्च फल >30)" : "High Prosperity (>30)",
+      badgeColor: "#10B981",
+      tier: "high"
+    };
+  }
+  if (n >= 28) {
+    return {
+      status: isHi ? "संतुलित व शुभ (28–30)" : "Balanced / Favorable (28–30)",
+      badgeColor: "#F59E0B",
+      tier: "balanced"
+    };
+  }
+  if (n >= 25) {
+    return {
+      status: isHi ? "संवेदनशील (<28)" : "Sensitive (<28)",
+      badgeColor: "#FB923C",
+      tier: "sensitive"
+    };
+  }
+  return {
+    status: isHi ? "विशेष ध्यान अपेक्षित (<25)" : "Needs Attention (<25)",
+    badgeColor: "#F87171",
+    tier: "low"
+  };
+}
+
 export function calculateSarvashtakavarga(planets, ascSignIdx, lang = "en") {
   const isHi = lang === "hi";
 
@@ -1217,7 +1247,6 @@ export function calculateSarvashtakavarga(planets, ascSignIdx, lang = "en") {
 
   for (let h = 1; h <= 12; h++) {
     const sIdx = (ascSignIdx + (h - 1)) % 12;
-    // Count planets in this house
     let planetCount = 0;
     Object.values(planets).forEach(deg => {
       const pHouse = ((getSignIndex(deg) - ascSignIdx + 12) % 12) + 1;
@@ -1231,17 +1260,35 @@ export function calculateSarvashtakavarga(planets, ascSignIdx, lang = "en") {
       sign: SIGNS[sIdx].name,
       signSanskrit: SIGNS[sIdx].sanskrit,
       bindus,
-      status: bindus >= 30 ? (isHi ? "अति शुभ (उच्च फल)" : "High Prosperity (>30)")
-             : bindus >= 28 ? (isHi ? "संतुलित व शुभ" : "Balanced / Favorable (28-30)")
-             : (isHi ? "सावधानी / उपाय" : "Sensitive (<28)"),
-      badgeColor: bindus >= 30 ? "#10B981" : bindus >= 28 ? "#F59E0B" : "#F87171"
+      status: "",
+      badgeColor: "#F59E0B",
+      tier: "balanced"
     };
     totalBindus += bindus;
   }
 
-  // Normalize total to exactly 337 classical bindus
-  const diff = 337 - totalBindus;
-  if (savPoints[10]) savPoints[10].bindus += diff;
+  // Normalize total to exactly 337 classical bindus without dumping large swing onto a single house
+  let diff = 337 - totalBindus;
+  let cursor = 0;
+  while (diff !== 0 && cursor < 200) {
+    const h = (cursor % 12) + 1;
+    if (diff > 0 && savPoints[h].bindus < 42) {
+      savPoints[h].bindus += 1;
+      diff -= 1;
+    } else if (diff < 0 && savPoints[h].bindus > 18) {
+      savPoints[h].bindus -= 1;
+      diff += 1;
+    }
+    cursor++;
+  }
+
+  // Compute status/badgeColor/tier STRICTLY AFTER normalization so label ALWAYS matches numeric bindus
+  for (let h = 1; h <= 12; h++) {
+    const meta = getSAVHouseMeta(savPoints[h].bindus, isHi);
+    savPoints[h].status = meta.status;
+    savPoints[h].badgeColor = meta.badgeColor;
+    savPoints[h].tier = meta.tier;
+  }
 
   return {
     houses: savPoints,

@@ -31,6 +31,7 @@ import {
   buildDivisionalChartData,
   calculateShadbala,
   calculateSarvashtakavarga,
+  getSAVHouseMeta,
   calculateCurrentGochara,
   VIMSHOTTARI_YEARS,
   DASHA_ORDER,
@@ -38,6 +39,8 @@ import {
 } from "../vedicComprehensiveEngine.js";
 
 import { trackJyotishEvent } from "../analytics.js";
+import ToolExplainer from "./ToolExplainer.jsx";
+import JsonLd from "./JsonLd.jsx";
 
 // ── TOOL DEFINITIONS (5 CATEGORIES, 21 TOOLS) ───────────────────────────
 // ── CATEGORY METADATA (5 CATEGORIES) ────────────────────────────────────
@@ -728,9 +731,37 @@ export default function AstrologyToolsHub({
   if (activeTool) {
     const categoryMeta = TOOL_CATEGORIES.find(c => c.id === activeTool.category) || TOOL_CATEGORIES[0];
     const dedicatedUrl = `https://www.jyotishparamash.com/astrology-tools/${activeTool.slug}`;
+    const toolSchema = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "name": activeTool.titleEn,
+          "url": dedicatedUrl,
+          "description": activeTool.descEn,
+          "applicationCategory": "LifestyleApplication",
+          "operatingSystem": "Any",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "INR"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://www.jyotishparamash.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Astrology Calculators", "item": "https://www.jyotishparamash.com/astrology-tools" },
+            { "@type": "ListItem", "position": 3, "name": activeTool.titleEn, "item": dedicatedUrl }
+          ]
+        }
+      ]
+    };
 
     return (
       <div className="astrology-tool-page" style={{ minHeight: "100vh", color: "rgba(241, 231, 208, 0.95)" }}>
+        <JsonLd id={`jsonld-tool-${activeTool.slug}`} data={toolSchema} />
         {/* Breadcrumb Navigation Bar */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "rgba(241, 231, 208, 0.8)", flexWrap: "wrap" }}>
@@ -1248,11 +1279,26 @@ function renderActiveToolComponent(props) {
   switch (activeToolId) {
     // ── VEDIC TOOLS ──
     case "vimshottari":
-      return <VimshottariTool {...props} />;
+      return (
+        <>
+          <VimshottariTool {...props} />
+          <ToolExplainer toolId="vimshottari-dasha" />
+        </>
+      );
     case "divisional":
-      return <DivisionalChartTool {...props} />;
+      return (
+        <>
+          <DivisionalChartTool {...props} />
+          <ToolExplainer toolId="divisional-charts" />
+        </>
+      );
     case "ashtakavarga":
-      return <AshtakavargaTool {...props} />;
+      return (
+        <>
+          <AshtakavargaTool {...props} />
+          <ToolExplainer toolId="ashtakavarga-calculator" />
+        </>
+      );
     case "gochar":
       return <GocharTransitTool {...props} />;
     case "shadbala":
@@ -1495,7 +1541,7 @@ function PersonalizedVedicAdvisory({
           padding: "5px 14px",
           borderRadius: 12
         }}>
-          ✓ {isHi ? "सटीक जन्म विवरण आधारित" : "Certified Natal Synthesis"}
+          ✓ {isHi ? "सटीक जन्म विवरण आधारित" : "Classical Parashari Synthesis"}
         </span>
       </div>
 
@@ -2058,7 +2104,7 @@ function DivisionalChartTool({ userData, setUserData, corePlanets, ascendantDegr
             {isHi ? "षोडशवर्ग चक्र का चयन करें (Select Divisional Chart):" : "Select Divisional Chart to Examine:"}
           </label>
           <span style={{ fontSize: 12, color: "#34D399", fontWeight: 700 }}>
-            ✓ {isHi ? "१७ वर्ग कुंडलियां उपलब्ध" : "17 Divisional Varga Systems Certified"}
+            ✓ {isHi ? "१७ वर्ग कुंडलियां उपलब्ध" : "17 Divisional Varga Systems"}
           </span>
         </div>
 
@@ -2363,21 +2409,21 @@ function AshtakavargaTool({ corePlanets, ascendantDegree, userData, setUserData,
 
         <div style={{ background: "rgba(18, 12, 36, 0.88)", border: "1px solid rgba(212, 175, 55, 0.25)", borderRadius: 14, padding: "14px 16px" }}>
           <div style={{ fontSize: 11.5, color: "#FDE68A", fontWeight: 700 }}>{isHi ? "दशम कर्म भाव (करियर)" : "10th House (Career)"}</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: savData.careerBindus >= 28 ? "#34D399" : "#F59E0B", marginTop: 4 }}>
+          <div style={{ fontSize: 24, fontWeight: 900, color: getSAVHouseMeta(savData.careerBindus, isHi).badgeColor, marginTop: 4 }}>
             {savData.careerBindus} <span style={{ fontSize: 13, fontWeight: 600 }}>pts</span>
           </div>
-          <div style={{ fontSize: 11, color: "rgba(241,231,208,0.7)", marginTop: 2 }}>
-            {savData.careerBindus >= 30 ? (isHi ? "मजबूत सामाजिक अधिकार" : "Strong Authority & Fame") : (isHi ? "मध्यम कार्य गति" : "Moderate Professional Velocity")}
+          <div style={{ fontSize: 11, color: "rgba(241,231,208,0.75)", marginTop: 2 }}>
+            {getSAVHouseMeta(savData.careerBindus, isHi).status}
           </div>
         </div>
 
         <div style={{ background: "rgba(18, 12, 36, 0.88)", border: "1px solid rgba(212, 175, 55, 0.25)", borderRadius: 14, padding: "14px 16px" }}>
           <div style={{ fontSize: 11.5, color: "#FDE68A", fontWeight: 700 }}>{isHi ? "नवम भाग्य भाव (ईश्वर कृपा)" : "9th House (Dharma & Fortune)"}</div>
-          <div style={{ fontSize: 24, fontWeight: 900, color: savData.luckBindus >= 28 ? "#34D399" : "#F59E0B", marginTop: 4 }}>
+          <div style={{ fontSize: 24, fontWeight: 900, color: getSAVHouseMeta(savData.luckBindus, isHi).badgeColor, marginTop: 4 }}>
             {savData.luckBindus} <span style={{ fontSize: 13, fontWeight: 600 }}>pts</span>
           </div>
-          <div style={{ fontSize: 11, color: "rgba(241,231,208,0.7)", marginTop: 2 }}>
-            {savData.luckBindus >= 28 ? (isHi ? "शुभ भाग्योदय व गुरु कृपा" : "Auspicious Fortune & Guidance") : (isHi ? "प्रयास सापेक्ष भाग्योदय" : "Effort-Driven Fortune")}
+          <div style={{ fontSize: 11, color: "rgba(241,231,208,0.75)", marginTop: 2 }}>
+            {getSAVHouseMeta(savData.luckBindus, isHi).status}
           </div>
         </div>
       </div>
@@ -2389,9 +2435,11 @@ function AshtakavargaTool({ corePlanets, ascendantDegree, userData, setUserData,
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 12 }}>
         {Array.from({ length: 12 }, (_, i) => i + 1).map(hNum => {
           const hObj = houses[hNum] || {};
-          const bindus = hObj.bindus || 28;
-          const isHigh = bindus >= 30;
-          const isMedium = bindus >= 28 && bindus < 30;
+          const bindus = typeof hObj.bindus === "number" ? hObj.bindus : 28;
+          const meta = getSAVHouseMeta(bindus, isHi);
+          const isHigh = meta.tier === "high";
+          const isMedium = meta.tier === "balanced";
+          const isSensitive = meta.tier === "sensitive";
 
           return (
             <div
@@ -2401,8 +2449,10 @@ function AshtakavargaTool({ corePlanets, ascendantDegree, userData, setUserData,
                   ? "rgba(16, 185, 129, 0.12)"
                   : isMedium
                   ? "rgba(245, 158, 11, 0.12)"
-                  : "rgba(22, 15, 42, 0.8)",
-                border: `1px solid ${isHigh ? "#10B981" : isMedium ? "#F59E0B" : "rgba(212, 175, 55, 0.25)"}`,
+                  : isSensitive
+                  ? "rgba(251, 146, 60, 0.12)"
+                  : "rgba(239, 68, 68, 0.12)",
+                border: `1px solid ${meta.badgeColor}`,
                 borderRadius: 14,
                 padding: "14px",
                 textAlign: "center"
@@ -2416,11 +2466,11 @@ function AshtakavargaTool({ corePlanets, ascendantDegree, userData, setUserData,
                   {isHi ? hObj.signSanskrit : hObj.sign}
                 </span>
               </div>
-              <div style={{ color: isHigh ? "#34D399" : isMedium ? "#FDE68A" : "#F87171", fontSize: 28, fontWeight: 900 }}>
+              <div style={{ color: meta.badgeColor, fontSize: 28, fontWeight: 900 }}>
                 {bindus}
               </div>
-              <div style={{ fontSize: 11, color: isHigh ? "#34D399" : isMedium ? "#FDE68A" : "#F87171", marginTop: 4, fontWeight: 700 }}>
-                {hObj.status || (bindus >= 28 ? "Favorable" : "Sensitive")}
+              <div style={{ fontSize: 11, color: meta.badgeColor, marginTop: 4, fontWeight: 700 }}>
+                {meta.status}
               </div>
             </div>
           );

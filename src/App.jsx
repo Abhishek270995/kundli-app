@@ -18,6 +18,10 @@ import {
 import { getCoordinates } from "./geocode";
 import DeluxeLifeReportDossier from "./DeluxeLifeReportDossier";
 import { isRazorpayEnabled, launchRazorpayCheckout } from "./config/paymentConfig";
+import JsonLd from "./components/JsonLd";
+import { AboutPage, ContactPage, PrivacyPolicyPage, TermsPage, DisclaimerPage } from "./components/LegalPages";
+import { GuidesIndexPage, GuideArticlePage } from "./components/GuidesHub";
+import { GUIDES } from "./data/guidesData";
 import {
   getPlanetaryAvastha,
   detectPlanetaryConjunctions,
@@ -298,8 +302,8 @@ const VEDIC_FAQS = [
   {
     qEn: "Is my personal birth data kept safe and confidential?",
     qHi: "क्या मेरा व्यक्तिगत जन्म विवरण सुरक्षित और पूर्णतः गोपनीय है?",
-    aEn: "Absolutely. All chart mathematics and dasha computations are executed securely within your browser session using high-precision client algorithms. We do not sell, harvest, or monetize your personal birth information with third-party advertisers.",
-    aHi: "पूर्णतः सुरक्षित। समस्त खगोलीय गणनाएं आपके ब्राउज़र में सुरक्षित एल्गोरिदम द्वारा की जाती हैं। हम आपका व्यक्तिगत विवरण कभी भी किसी तीसरे पक्ष या विज्ञापनदाता के साथ साझा नहीं करते।"
+    aEn: "Entered birth dates, times, and locations are processed client-side in your web browser to calculate your chart and dashas. We do not sell your personal birth details to third parties. Anonymous analytics (GA4) and advertising cookies (when ads are enabled) may be used as described in our Privacy Policy.",
+    aHi: "जन्म तिथि, समय व स्थान की गणना आपके ब्राउज़र में ही की जाती है। हम आपका व्यक्तिगत जन्म विवरण किसी तीसरे पक्ष को नहीं बेचते। गुमनाम एनालिटिक्स (GA4) और विज्ञापन कुकीज़ का उपयोग गोपनीयता नीति के अनुसार हो सकता है।"
   }
 ];
 
@@ -1469,7 +1473,7 @@ const CheckoutModal = ({ item, onClose, onPaid, onUpsellDeluxe, lang, currency =
                 : (hi ? `मैंने भुगतान कर दिया है (${displayPrice}) →` : `I Have Made the Payment (${displayPrice}) →`)}
             </button>
             <div style={{ textAlign: "center", fontSize: 12, color: "rgba(243,211,122,0.65)", marginTop: 10 }}>
-              🔒 256-Bit Bank Grade SSL Encrypted Global Checkout
+              🔒 HTTPS Encrypted Connection
             </div>
           </div>
         )}
@@ -1528,6 +1532,48 @@ const SECTION_CONFIG = {
     titleHi: "वैदिक ज्योतिष गणना केंद्र एवं दिव्य साधन (२१ शास्त्रीय उपकरण) | ज्योतिष परामर्श",
     descEn: "21 authentic Vedic astrological calculators: Vimshottari Dasha, Shodashvargas, KP Horary (1-249), Chaldean Numerology, Choghadiya and Prashna Oracle.",
     descHi: "अपनी जन्म कुंडली जानें, अंक ज्योतिष समझें एवं शुभ समय की गणना करें। ५ श्रेणियों में २१ प्रामाणिक शास्त्रीय वैदिक ज्योतिष साधन।"
+  },
+  guides: {
+    path: "/guides",
+    titleEn: "Vedic Astrology Guides & Knowledge Hub | Jyotish Paramarsh",
+    titleHi: "वैदिक ज्योतिष मार्गदर्शिका एवं ज्ञान केंद्र | ज्योतिष परामर्श",
+    descEn: "Classical Parashari Vedic astrology guides on Sarvashtakavarga (SAV) 337 bindus, D9 Navamsha vs D1 Rashi, Vimshottari Dasha, Panchang, and Muhurat.",
+    descHi: "सर्वाष्टकवर्ग ३३७ बिंदु, डी-९ नवांश बनाम डी-१ लग्न, विंशोत्तरी दशा व पंचांग पर प्रामाणिक वैदिक ज्योतिष अध्ययन लेख।"
+  },
+  about: {
+    path: "/about",
+    titleEn: "About Us — Mission & Methodology | Jyotish Paramarsh",
+    titleHi: "हमारे बारे में — ज्योतिष परामर्श",
+    descEn: "Learn about Jyotish Paramarsh, our mission to provide free classical Vedic astrology tools, and our Lahiri (Chitra Paksha) Ayanamsha methodology.",
+    descHi: "ज्योतिष परामर्श का उद्देश्य, बृहत्पाराशर होराशास्त्र व लाहिड़ी अयनांश आधारित गणना पद्धति की जानकारी।"
+  },
+  contact: {
+    path: "/contact",
+    titleEn: "Contact Us — Support & Feedback | Jyotish Paramarsh",
+    titleHi: "संपर्क करें — ज्योतिष परामर्श",
+    descEn: "Contact Jyotish Paramarsh for astrology calculator feedback, bug reports, content corrections, or legal inquiries at teamjyotishparamarsh@gmail.com.",
+    descHi: "सुझाव, त्रुटि सूचना या सामान्य संपर्क हेतु ज्योतिष परामर्श सहायता डेस्क से जुड़ें।"
+  },
+  "privacy-policy": {
+    path: "/privacy-policy",
+    titleEn: "Privacy Policy — Data, GA4 & AdSense Cookies | Jyotish Paramarsh",
+    titleHi: "गोपनीयता नीति — ज्योतिष परामर्श",
+    descEn: "Privacy Policy for Jyotish Paramarsh detailing client-side birth chart processing, Google Analytics (GA4), and Google AdSense advertising cookie disclosures.",
+    descHi: "ज्योतिष परामर्श की गोपनीयता नीति, ब्राउज़र गणना, गूगल एनालिटिक्स व विज्ञापन कुकीज़ विवरण।"
+  },
+  terms: {
+    path: "/terms",
+    titleEn: "Terms of Service | Jyotish Paramarsh",
+    titleHi: "नियम एवं शर्तें — ज्योतिष परामर्श",
+    descEn: "Terms of Service governing use of free Vedic astrology calculators, editorial guides, optional Shraddha Dakshina, and liability limitations on Jyotish Paramarsh.",
+    descHi: "ज्योतिष परामर्श वेबसाइट के उपयोग, बौद्धिक संपदा व दायित्व संबंधी नियम एवं शर्तें।"
+  },
+  disclaimer: {
+    path: "/disclaimer",
+    titleEn: "Astrological & General Disclaimer | Jyotish Paramarsh",
+    titleHi: "ज्योतिषीय एवं सामान्य अस्वीकरण — ज्योतिष परामर्श",
+    descEn: "Astrological and general disclaimer: Vedic astrology content is for informational, cultural, and spiritual purposes only and not professional advice.",
+    descHi: "ज्योतिषीय गणनाएं व फलादेश केवल ज्ञान, सांस्कृतिक व आध्यात्मिक उद्देश्य हेतु हैं।"
   }
 };
 
@@ -1555,6 +1601,12 @@ const getInitialSection = () => {
     }
 
     const path = ((p ? decodeURIComponent(p) : window.location.pathname) || "").replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (path === "about") return "about";
+    if (path === "contact") return "contact";
+    if (path === "privacy-policy" || path === "privacy") return "privacy-policy";
+    if (path === "terms") return "terms";
+    if (path === "disclaimer") return "disclaimer";
+    if (path === "guides" || path.startsWith("guides/")) return "guides";
     if (path.includes("panchang")) return "panchang";
     if (path.includes("muhurat")) return "muhurat";
     if (path.includes("festivals") || path.includes("festival")) return "festivals";
@@ -2161,11 +2213,58 @@ export default function App() {
 
   // Standalone Feature State (Direct Access without Birth Details)
   const [mainSection, setMainSection] = useState(getInitialSection);
+  const [activeGuideSlug, setActiveGuideSlug] = useState(() => {
+    try {
+      const m = (window.location.pathname || "").match(/^\/guides\/([^/]+)/i);
+      return m && m[1] ? m[1] : null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  const navigateToPath = (rawPath) => {
+    const clean = (rawPath || "/").replace(/\/+$/, "") || "/";
+    try {
+      if (window.location.pathname !== clean) {
+        window.history.pushState({ path: clean }, "", clean);
+      }
+    } catch (err) {}
+
+    if (clean === "/about") { setActiveGuideSlug(null); setMainSection("about"); updatePageMeta("about", lang); }
+    else if (clean === "/contact") { setActiveGuideSlug(null); setMainSection("contact"); updatePageMeta("contact", lang); }
+    else if (clean === "/privacy-policy") { setActiveGuideSlug(null); setMainSection("privacy-policy"); updatePageMeta("privacy-policy", lang); }
+    else if (clean === "/terms") { setActiveGuideSlug(null); setMainSection("terms"); updatePageMeta("terms", lang); }
+    else if (clean === "/disclaimer") { setActiveGuideSlug(null); setMainSection("disclaimer"); updatePageMeta("disclaimer", lang); }
+    else if (clean === "/guides") { setActiveGuideSlug(null); setMainSection("guides"); updatePageMeta("guides", lang); }
+    else if (clean.startsWith("/guides/")) {
+      const slug = clean.replace("/guides/", "");
+      setActiveGuideSlug(slug);
+      setMainSection("guides");
+      const g = GUIDES.find(x => x.slug === slug);
+      if (g) {
+        document.title = g.metaTitle;
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute("content", g.metaDescription);
+        const canonical = document.querySelector('link[rel="canonical"]');
+        if (canonical) canonical.setAttribute("href", `https://www.jyotishparamash.com/guides/${g.slug}`);
+      }
+    } else if (clean.startsWith("/astrology-tools/") || clean.startsWith("/tools/")) {
+      setActiveGuideSlug(null);
+      setMainSection("tools");
+      updatePageMeta("tools", lang);
+    } else {
+      setActiveGuideSlug(null);
+      setMainSection("kundli");
+      updatePageMeta("kundli", lang);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const navigateToSection = (sectionId, e = null) => {
     if (e && e.preventDefault) {
       e.preventDefault();
     }
+    setActiveGuideSlug(null);
     setMainSection(sectionId);
     const targetPath = sectionId === "kundli" ? "/" : (sectionId === "tools" ? "/astrology-tools" : `/${sectionId}`);
     try {
@@ -3155,7 +3254,7 @@ export default function App() {
           <span>🌟</span> {hi ? "विश्वसनीय जातक अनुभव" : "AUTHENTIC SEEKER TESTIMONIALS"}
         </div>
         <h3 style={{ color: "#F3D37A", fontSize: 22, fontWeight: 800, marginTop: 4 }}>
-          {hi ? "हजारों जातकों का विश्वास एवं प्रामाणिक अनुभव" : "Trusted by Thousands of Seekers Worldwide"}
+          {hi ? "वैदिक ज्योतिष, पंचांग एवं कुंडली ज्ञान के पाठकों के अनुभव" : "Classical Vedic Astrology Insights & Reader Reflections"}
         </h3>
         <p style={{ color: "rgba(241,231,208,0.75)", fontSize: 13.5, maxWidth: 620, margin: "4px auto 0" }}>
           {hi ? "पाराशर पद्धति की खगोलीय सटीकता, दशा भविष्यवाणियों एवं निःशुल्क सेवा पर जातकों के विचार" : "Real reflections on Parashari mathematical accuracy, dasha milestones & free Vedic insight"}
@@ -3183,7 +3282,7 @@ export default function App() {
                   {"★".repeat(tItem.stars)}
                 </div>
                 <span style={{ fontSize: 11, background: "rgba(16,185,129,0.15)", border: "1px solid rgba(16,185,129,0.3)", color: "#34D399", padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}>
-                  ✓ {hi ? "प्रमाणित जातक" : "Verified Seeker"}
+                  {hi ? "वैदिक पाठक" : "Reader Note"}
                 </span>
               </div>
               <p style={{ color: "rgba(241,231,208,0.92)", fontSize: 13, lineHeight: 1.7, fontStyle: "italic", margin: "0 0 14px" }}>
@@ -5105,7 +5204,8 @@ export default function App() {
               { id: "panchang", path: "/panchang", icon: "🕉️", label: hi ? "दैनिक पंचांग" : "Dainik Panchang" },
               { id: "muhurat", path: "/muhurat", icon: "⏳", label: hi ? "शुभ मुहूर्त" : "Shubh Muhurat" },
               { id: "daily", path: "/daily", icon: "☀️", label: hi ? "दैनिक राशिफल" : "Daily Rashifal" },
-              { id: "festivals", path: "/festivals", icon: "🪔", label: hi ? "व्रत व त्यौहार" : "Vrat & Festivals" }
+              { id: "festivals", path: "/festivals", icon: "🪔", label: hi ? "व्रत व त्यौहार" : "Vrat & Festivals" },
+              { id: "guides", path: "/guides", icon: "📚", label: hi ? "ज्ञान केंद्र" : "Guides" }
             ].map(feat => {
               const isSelected = mainSection === feat.id;
               return (
@@ -5463,9 +5563,52 @@ export default function App() {
           </div>
         )}
 
+        {/* ── DEDICATED GUIDES HUB & LEGAL TRUST PAGES ── */}
+        {mainSection === "guides" && (
+          activeGuideSlug
+            ? <GuideArticlePage slug={activeGuideSlug} onNavigate={navigateToPath} />
+            : <GuidesIndexPage lang={lang} onNavigate={navigateToPath} />
+        )}
+        {mainSection === "about" && <AboutPage lang={lang} onNavigate={navigateToPath} />}
+        {mainSection === "contact" && <ContactPage lang={lang} onNavigate={navigateToPath} />}
+        {mainSection === "privacy-policy" && <PrivacyPolicyPage lang={lang} onNavigate={navigateToPath} />}
+        {mainSection === "terms" && <TermsPage lang={lang} onNavigate={navigateToPath} />}
+        {mainSection === "disclaimer" && <DisclaimerPage lang={lang} onNavigate={navigateToPath} />}
+
         {/* ── KUNDLI GENERATOR SECTION ── */}
         {mainSection === "kundli" && (
           <>
+            <JsonLd
+              id="jsonld-homepage"
+              data={{
+                "@context": "https://schema.org",
+                "@graph": [
+                  {
+                    "@type": "Organization",
+                    "name": "Jyotish Paramarsh",
+                    "url": "https://www.jyotishparamash.com/",
+                    "email": "teamjyotishparamarsh@gmail.com",
+                    "logo": "https://www.jyotishparamash.com/logo.png"
+                  },
+                  {
+                    "@type": "WebSite",
+                    "name": "Jyotish Paramarsh",
+                    "url": "https://www.jyotishparamash.com/"
+                  },
+                  {
+                    "@type": "FAQPage",
+                    "mainEntity": VEDIC_FAQS.map(f => ({
+                      "@type": "Question",
+                      "name": hi ? f.qHi : f.qEn,
+                      "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": hi ? f.aHi : f.aEn
+                      }
+                    }))
+                  }
+                ]
+              }}
+            />
             {/* Direct Header & Computational Badge above Form */}
             <div className="no-print hero-header-wrap" style={{ textAlign: "center", marginBottom: 14 }}>
               <div className="hero-computational-badge" style={{ display: "inline-flex", alignItems: "center", gap: 7, background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.35)", borderRadius: 30, padding: "4px 14px", marginBottom: 8 }}>
@@ -5788,14 +5931,14 @@ export default function App() {
                   },
                   {
                     icon: "🔒",
-                    titleEn: "100% Client-Side Privacy",
-                    titleHi: "१००% पूर्ण गोपनीयता गारंटी",
-                    subEn: "Zero data tracking. Calculations compute privately on your device",
-                    subHi: "आपका जन्म विवरण पूर्णतः निजी है। कोई डेटा साझा या बेचा नहीं जाता"
+                    titleEn: "Client-Side Chart Computation",
+                    titleHi: "क्लाइंट-साइड कुंडली गणना",
+                    subEn: "Client-Side Birth Chart Computation · Anonymous analytics & advertising cookies may be used (see Privacy Policy).",
+                    subHi: "जन्म विवरण की गणना आपके ब्राउज़र में होती है · गुमनाम एनालिटिक्स व विज्ञापन कुकीज़ उपयोग हो सकती हैं (गोपनीयता नीति देखें)।"
                   },
                   {
                     icon: "⚡",
-                    titleEn: "Arc-Second NASA Accuracy",
+                    titleEn: "Lahiri (Chitra Paksha) Ayanamsha Precision",
                     titleHi: "खगोलीय सूक्ष्म अयनांश सटीकता",
                     subEn: "Exact Chitra Paksha (Lahiri) Ayanamsha with exact Sripati cusp boundaries",
                     subHi: "चित्रा पक्ष लाहिड़ी अयनांश एवं वास्तविक संधि-आधारित ग्रह विश्लेषण"
@@ -11755,25 +11898,43 @@ export default function App() {
               </ul>
             </div>
 
-            {/* Column 4: Trust, Security & Help Desk */}
+            {/* Column 4: Trust & Legal */}
             <div>
               <h4 style={{ color: "#FDE68A", fontSize: 14, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", marginBottom: 14, borderBottom: "1px solid rgba(212,175,55,0.2)", paddingBottom: 6 }}>
-                {hi ? "सुरक्षा एवं संपर्क" : "Trust & Support"}
+                {hi ? "विश्वसनीयता एवं नीतियां" : "Trust & Legal"}
               </h4>
-              <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 12 }}>
+              <ul style={{ listStyle: "none", padding: 0, margin: "0 0 12px", display: "flex", flexDirection: "column", gap: 8, fontSize: 12.5 }}>
+                {[
+                  { path: "/guides", label: hi ? "ज्योतिष मार्गदर्शिका (Guides)" : "Guides / Knowledge Hub" },
+                  { path: "/about", label: hi ? "हमारे बारे में (About Us)" : "About Us" },
+                  { path: "/contact", label: hi ? "संपर्क करें (Contact Us)" : "Contact Us" },
+                  { path: "/privacy-policy", label: hi ? "गोपनीयता नीति (Privacy Policy)" : "Privacy Policy" },
+                  { path: "/terms", label: hi ? "नियम एवं शर्तें (Terms)" : "Terms of Service" },
+                  { path: "/disclaimer", label: hi ? "अस्वीकरण (Disclaimer)" : "Disclaimer" }
+                ].map(item => (
+                  <li key={item.path}>
+                    <a
+                      href={item.path}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigateToPath(item.path);
+                      }}
+                      style={{ color: "rgba(241,231,208,0.88)", textDecoration: "none", fontWeight: item.path === "/guides" ? 700 : 500 }}
+                    >
+                      ✦ {item.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#34D399" }}>
                   <span>🔒</span>
-                  <span>{hi ? "२५६-बिट बैंक-ग्रेड एन्क्रिप्शन" : "256-Bit Bank Grade SSL Encrypted"}</span>
+                  <span>{hi ? "HTTPS एन्क्रिप्टेड कनेक्शन" : "HTTPS Encrypted Connection"}</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#34D399" }}>
                   <span>🛡️</span>
-                  <span>{hi ? "१००% पूर्ण गोपनीयता गारंटी" : "100% Client-Side Privacy Guaranteed"}</span>
+                  <span>{hi ? "क्लाइंट-साइड कुंडली गणना (गोपनीयता नीति देखें)" : "Client-Side Birth Chart Computation · See Privacy Policy"}</span>
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#FDE68A" }}>
-                  <span>🏛️</span>
-                  <span>{hi ? "सूर्य सिद्धांत एवं पाराशरी प्रमाणित" : "Surya Siddhanta Astronomical Precision"}</span>
-                </div>
-                
                 <div style={{ borderTop: "1px solid rgba(212,175,55,0.15)", paddingTop: 10, marginTop: 4 }}>
                   <div style={{ color: "#FDE68A", fontWeight: 700, marginBottom: 4 }}>
                     {hi ? "आधिकारिक सहायता एवं परामर्श डेस्क:" : "Official Astrologer Help Desk:"}

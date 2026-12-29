@@ -15,6 +15,27 @@ function getHtmlInputs() {
     astrologyTools: resolve(__dirname, 'astrology-tools/index.html'),
   }
 
+  // Static trust & legal pages (AdSense compliance)
+  for (const page of ['about', 'contact', 'privacy-policy', 'terms', 'disclaimer', 'guides']) {
+    const file = resolve(__dirname, page, 'index.html')
+    if (fs.existsSync(file)) {
+      inputs[`page_${page.replace(/[^a-zA-Z0-9]/g, '_')}`] = file
+    }
+  }
+
+  // Automatically index all guide article subpages in guides/
+  const guidesDir = resolve(__dirname, 'guides')
+  if (fs.existsSync(guidesDir)) {
+    fs.readdirSync(guidesDir, { withFileTypes: true }).forEach(dirent => {
+      if (dirent.isDirectory()) {
+        const file = resolve(guidesDir, dirent.name, 'index.html')
+        if (fs.existsSync(file)) {
+          inputs[`guide_${dirent.name.replace(/[^a-zA-Z0-9]/g, '_')}`] = file
+        }
+      }
+    })
+  }
+
   // Automatically index all subpages in astrology-tools/
   const astroToolsDir = resolve(__dirname, 'astrology-tools')
   if (fs.existsSync(astroToolsDir)) {
