@@ -13,6 +13,95 @@ export const GUIDE_CATEGORIES = [
 
 export const GUIDES = [
   {
+    slug: "rashifal-2027-yearly-horoscope",
+    title: "Rashifal 2027: Complete Vedic Yearly Horoscope for All 12 Moon Signs",
+    metaTitle: "Rashifal 2027: Complete Vedic Yearly Horoscope (12 Moon Signs) | Jyotish Paramarsh",
+    metaDescription: "Complete Rashifal 2027 overview based on Lahiri sidereal transits of Jupiter (Cancer, Leo, Virgo), Saturn (Pisces and Aries), Rahu in Capricorn, and Ketu in Cancer for all 12 Moon signs.",
+    excerpt: "In 2027, both Jupiter and Saturn change signs multiple times, giving every Moon sign (Janma Rashi) distinct turning points across winter, summer, and autumn.",
+    category: "2027 Forecasts",
+    readTime: "8 min read",
+    author: "Jyotish Paramarsh Editorial Desk",
+    authorRole: "Classical Parashari Research & Sidereal Astronomy",
+    datePublished: "2026-12-29",
+    dateModified: "2026-12-29",
+    ctaTool: {
+      slug: "gochar-transit-calculator",
+      label: "Check Your Live Gochar Transit & Nakshatra",
+      desc: "Pair these 2027 yearly transits with your exact Moon Sign, Lagna, Vimshottari Dasha, and real-time Lahiri planetary positions."
+    },
+    relatedSlugs: ["sarvashtakavarga-sav-337-bindus-guide", "vimshottari-dasha-sequence-guide"],
+    sections: [
+      {
+        id: "overview-2027",
+        heading: "Why 2027 Is a Pivotal Year in Vedic Astrology",
+        paragraphs: [
+          "Every year in classical Vedic astrology (Jyotish) is shaped primarily by the four slow-moving grahas—Saturn (Shani), Jupiter (Guru), Rahu, and Ketu. In 2027, the sky is unusually dynamic: both Jupiter and Saturn change signs multiple times, giving every Moon sign (Janma Rashi) distinct turning points across winter, summer, and autumn.",
+          "Read the forecast below primarily by your Vedic Moon Sign (Chandra Rashi), and cross-check your Ascendant (Lagna) using your free birth chart on Jyotish Paramarsh for the most accurate picture."
+        ]
+      },
+      {
+        id: "major-transits-2027",
+        heading: "Major Planetary Transits Defining 2027 (Lahiri Ayanamsha)",
+        paragraphs: [
+          "Dates follow the sidereal Lahiri (Chitra Paksha) Ayanamsha used across traditional Indian Panchangs. Minor hour-level variations can occur between true-node and mean-node settings for Rahu–Ketu."
+        ],
+        table: {
+          headers: ["Planet", "Date Window (IST)", "Sign & Key Status"],
+          rows: [
+            ["Jupiter (Guru)", "Jan 1 – Jan 24, 2027", "Leo (Retrograde)"],
+            ["Jupiter (Guru)", "Jan 25 – Jun 25, 2027", "Cancer (Exalted) — turns direct Apr 13, 2027"],
+            ["Jupiter (Guru)", "Jun 26 – Nov 25, 2027", "Leo (Combust Aug 16 – Sep 15, 2027)"],
+            ["Jupiter (Guru)", "Nov 26 – Dec 31, 2027", "Virgo"],
+            ["Saturn (Shani)", "Jan 1 – Jun 2, 2027", "Pisces (Meena)"],
+            ["Saturn (Shani)", "Jun 3 – Oct 19, 2027", "Aries (Mesha) — retrograde from ~Aug 9"],
+            ["Saturn (Shani)", "Oct 20 – Dec 31, 2027", "Pisces (Retrograde until late Dec 2027)"],
+            ["Rahu", "Full Year 2027", "Capricorn (Makara, mean node)"],
+            ["Ketu", "Full Year 2027", "Cancer (Karka, mean node)"]
+          ]
+        }
+      },
+      {
+        id: "fire-and-earth-signs",
+        heading: "Aries, Taurus, Gemini & Cancer (1–4)",
+        paragraphs: [
+          "1. Aries (Mesha Rashi): 2027 brings a major shift in personal discipline as Saturn moves from your 12th house into your 1st house between June 3 and October 19, briefly shifting you from the rising phase into the peak phase of Sade Sati before easing back into Pisces in late October. Fortunately, exalted Jupiter activates your 4th house (Jan 25 – Jun 25), strengthening home life, property decisions, and emotional stability. After June 26, Jupiter moves into your 5th house, supporting creativity, learning, and romance.",
+          "2. Taurus (Vrishabha Rashi): Between June 3 and October 19, 2027, Saturn enters your 12th house (Aries) for a four-and-a-half-month preview of Sade Sati before returning to your 11th house in late October. Use that summer window to tighten budgets, prioritize sleep, and build disciplined routines. Jupiter spends the first half of the year exalted in your 3rd house—great for communication, siblings, writing, and short travel—then strengthens your 4th house (home and assets) from June 26 onward.",
+          "3. Gemini (Mithuna Rashi): Financial growth and steady career gains define 2027. With Jupiter exalted in your 2nd house (Jan 25 – Jun 25), savings, family harmony, and earnings from speech or advisory work are strongly supported. Saturn moves from your 10th house (career effort) to your 11th house of gains during June–October, rewarding consistent prior work. Avoid over-extending on speculative commitments while Rahu occupies your 8th house all year.",
+          "4. Cancer (Karka Rashi): Cancer gets one of the year's biggest blessings: exalted Jupiter transits your 1st house from January 25 to June 25, 2027 (turning direct on April 13), lifting vitality, wisdom, confidence, and personal milestones. At the same time, Ketu sits in your sign and Rahu in your 7th house, asking you to stay grounded in relationships and avoid emotional impulsiveness. Saturn shifts between your 9th and 10th houses mid-year, sharpening career responsibility."
+        ]
+      },
+      {
+        id: "leo-to-scorpio",
+        heading: "Leo, Virgo, Libra & Scorpio (5–8)",
+        paragraphs: [
+          "5. Leo (Simha Rashi): Relief arrives on June 3 when Ashtama Shani (8th-house Saturn) pauses as Saturn steps into Aries (your 9th house) through October 19. From June 26 to November 25, Jupiter returns to your 1st house (Leo), bringing renewed optimism, recognition, and leadership clarity (pause major launches during Jupiter's combustion, Aug 16 – Sep 15). Protect your health and simplify schedules during the first half of the year while Jupiter is in your 12th house.",
+          "6. Virgo (Kanya Rashi): From January 25 to June 25, exalted Jupiter illuminates your 11th house of income and networks, making it an excellent window for career expansion and collaborative goals. Be mindful between June 3 and October 19, when Saturn briefly enters your 8th house (Ashtama Shani preview)—stick to preventive health checks, clear documentation, and conservative financial decisions. By November 26, Jupiter enters your 1st house, opening a fresh growth chapter for 2028.",
+          "7. Libra (Tula Rashi): Career visibility and recognition are center stage. Exalted Jupiter activates your 10th house (Jan 25 – Jun 25), supporting promotions, public reputation, and meaningful authority. After June 26, Jupiter moves into your 11th house of gains, amplifying professional networks and income streams. Saturn moves between your 6th house (discipline, overcoming obstacles) and 7th house (partnerships and marriage commitments), favoring steady, honest agreements.",
+          "8. Scorpio (Vrishchika Rashi): 2027 brings meaningful upward momentum. Exalted Jupiter transits your 9th house of fortune, mentors, and higher learning (Jan 25 – Jun 25), followed by a strong 10th-house career transit from June 26 to November 25. Saturn stepping into your 6th house during summer–early autumn helps you conquer lingering competition, routines, and debts. Rahu in your 3rd house energizes courage, marketing, and bold digital initiatives."
+        ]
+      },
+      {
+        id: "sagittarius-to-pisces",
+        heading: "Sagittarius, Capricorn, Aquarius & Pisces (9–12)",
+        paragraphs: [
+          "9. Sagittarius (Dhanu Rashi): The first half of the year emphasizes financial planning, inner resilience, and family matters while exalted Jupiter visits your 8th house (Jan 25 – Jun 25). From June 26 to November 25, Jupiter lights up your 9th house of dharma and travel, restoring clarity and optimism. Meanwhile, Saturn's temporary shift from your 4th house (Kantak Shani pause) into your 5th house between June 3 and October 19 eases domestic pressure and supports structured learning.",
+          "10. Capricorn (Makara Rashi): Relationships, partnerships, and self-reinvention headline your year. Exalted Jupiter blesses your 7th house (Jan 25 – Jun 25), supporting marriage talks, harmonious alliances, and business collaborations. With Rahu transiting your 1st house all year, ambition runs high—keep decisions pragmatic rather than rushed. Saturn briefly enters your 4th house (Kantak Shani preview) from June 3 to October 19, encouraging steady care for home, vehicles, and parents.",
+          "11. Aquarius (Kumbha Rashi): Light finally enters the tunnel for Aquarius natives: on June 3, 2027, Saturn steps out of Pisces and temporarily ends your Sade Sati (with a brief final revisit from October 20 to February 23, 2028). Jupiter activates your 6th house (work routines, health improvements) in the first half, then moves into your 7th house of marriage and partnerships from June 26 to November 25—favoring meaningful commitments and fresh collaborations.",
+          "12. Pisces (Meena Rashi): Saturn continues guiding your personal maturity in your 1st house (peak Sade Sati) until June 2 and again after October 20, with a welcome breather into your 2nd house (final phase) from June 3 to October 19. Fortunately, exalted Jupiter graces your 5th house (Jan 25 – Jun 25), bringing warmth around education, creativity, children, and hopeful decisions. By late November, Jupiter enters your 7th house, smoothing partnerships and public life."
+        ]
+      },
+      {
+        id: "faq-2027",
+        heading: "Frequently Asked Questions & Next Steps",
+        paragraphs: [
+          "Should I read Rashifal 2027 by Moon Sign or Sun Sign? In classical Vedic astrology, yearly transits (Gochar) are read from your Moon Sign (Janma Rashi) first, then cross-checked against your Ascendant (Lagna) and current Vimshottari Dasha period.",
+          "Can general yearly horoscopes override my personal birth chart? No. Transits only activate what your natal chart promises. Always pair these broad trends with your current Mahadasha and Sarvashtakavarga (SAV) house scores.",
+          "Explore your personal 2027 timing free using our Vimshottari Dasha Calculator (/astrology-tools/vimshottari-dasha), Ashtakavarga & SAV Calculator (/astrology-tools/ashtakavarga-calculator), and Daily Rashifal (/daily)."
+        ]
+      }
+    ]
+  },
+  {
     slug: "sarvashtakavarga-sav-337-bindus-guide",
     title: "How to Read Sarvashtakavarga (SAV) 337 Bindus: House Scores & Transit Timing",
     metaTitle: "Sarvashtakavarga (SAV) 337 Bindus Guide — Read House Scores | Jyotish Paramarsh",
