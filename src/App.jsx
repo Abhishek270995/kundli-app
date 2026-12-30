@@ -22,6 +22,7 @@ import JsonLd from "./components/JsonLd";
 import { AboutPage, ContactPage, PrivacyPolicyPage, TermsPage, DisclaimerPage } from "./components/LegalPages";
 import { GuidesIndexPage, GuideArticlePage } from "./components/GuidesHub";
 import { GUIDES } from "./data/guidesData";
+import { DIVISIONAL_CHART_SUMMARIES } from "./data/divisionalChartSummaries";
 import {
   getPlanetaryAvastha,
   detectPlanetaryConjunctions,
@@ -6605,7 +6606,7 @@ export default function App() {
                 { id: "D16", nameEn: "D16 Shodashamsha", nameHi: "डी-१६ षोडशांश कुंडली", descEn: "Vehicles, luxury, worldly pleasures, and comforts", descHi: "वाहन सुख, वैभव, भौतिक सुख-सुविधाएं व प्रसन्नता" },
                 { id: "D20", nameEn: "D20 Vimshamsha", nameHi: "डी-२० विंशांश कुंडली", descEn: "Spiritual practice, mantra siddhi, and devotion", descHi: "अध्यात्म, साधना, मंत्र सिद्धि व ईश्वर कृपा" },
                 { id: "D24", nameEn: "D24 Siddhamsa", nameHi: "डी-२४ चतुर्विंशांश कुंडली", descEn: "Higher learning, scholarship, intellect, and memory", descHi: "उच्च शिक्षा, विद्या, बौद्धिक प्रज्ञा व अनुसंधान" },
-                { id: "D27", nameEn: "D27 Bhamsa", nameHi: "डी-२७ भrequestांश कुंडली", descEn: "Innate strengths, endurance, and psychological fortitude", descHi: "आंतरिक बल, सहनशीलता व चारित्रिक सामर्थ्य" },
+                { id: "D27", nameEn: "D27 Bhamsa", nameHi: "डी-२७ भांश कुंडली", descEn: "Innate strengths, endurance, and psychological fortitude", descHi: "आंतरिक बल, सहनशीलता व चारित्रिक सामर्थ्य" },
                 { id: "D30", nameEn: "D30 Trimshamsha", nameHi: "डी-३० त्रिंशांश कुंडली", descEn: "Karmic evils, misfortunes, and remedial tests", descHi: "अरिष्ट, जीवन की बाधाएं, दोष व रोग निवारण" },
                 { id: "D60", nameEn: "D60 Shashtiamsha", nameHi: "डी-६० षष्ट्यंश कुंडली", descEn: "Supreme past-life karmic blueprint and fine destiny", descHi: "सर्वोच्च पूर्वजन्म कर्म चक्र व सूक्ष्म प्रारब्ध" }
               ];
@@ -6728,13 +6729,46 @@ export default function App() {
                   </div>
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
+                <div style={{ display: "flex", justifyContent: "center", marginBottom: 18 }}>
                   {chartStyle === "north" ? (
                     <NorthIndianChart houses={activeHouses} planetData={result.planetData} lang={lang} hoveredHouse={hoveredHouse} setHoveredHouse={setHoveredHouse} />
                   ) : (
                     <SouthIndianChart houses={activeHouses} planetData={result.planetData} lang={lang} hoveredHouse={hoveredHouse} setHoveredHouse={setHoveredHouse} />
                   )}
                 </div>
+
+                {/* Brief Purpose Summary Card for Active Divisional Chart */}
+                {(() => {
+                  const summary = DIVISIONAL_CHART_SUMMARIES[selectedDivisionalChart] || DIVISIONAL_CHART_SUMMARIES.D1;
+                  return (
+                    <div
+                      style={{
+                        maxWidth: 720,
+                        margin: "0 auto 22px",
+                        background: "rgba(15, 10, 32, 0.82)",
+                        border: "1px solid rgba(212, 175, 55, 0.28)",
+                        borderLeft: "4px solid #F59E0B",
+                        borderRadius: 12,
+                        padding: "14px 18px"
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                        <span style={{ color: "#FDE68A", fontSize: 13.5, fontWeight: 800 }}>
+                          📖 {hi ? `${currentDivInfo.nameHi} — उपयोग व महत्व` : `${currentDivInfo.nameEn} — Purpose & How to Read`}
+                        </span>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: "#93C5FD", background: "rgba(59, 130, 246, 0.14)", border: "1px solid rgba(96, 165, 250, 0.3)", borderRadius: 8, padding: "2px 8px" }}>
+                          {hi ? summary.ruleHi : summary.ruleEn}
+                        </span>
+                      </div>
+                      <p style={{ margin: "0 0 6px", fontSize: 13, color: "rgba(241, 231, 208, 0.9)", lineHeight: 1.6 }}>
+                        {hi ? summary.purposeHi : summary.purposeEn}
+                      </p>
+                      <div style={{ fontSize: 12, color: "rgba(243, 211, 122, 0.85)", lineHeight: 1.5 }}>
+                        <strong>{hi ? "मुख्य रूप से क्या देखें:" : "What to check:"}</strong> {hi ? summary.checkHi : summary.checkEn}
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {hoveredHouse && (
                   <div style={{ background: "rgba(245, 158, 11, 0.12)", border: "1px solid rgba(245, 158, 11, 0.35)", borderRadius: 12, padding: "14px 20px", marginBottom: 20, animation: "fadeInCard 0.2s ease" }}>
