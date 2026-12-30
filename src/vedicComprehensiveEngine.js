@@ -646,19 +646,19 @@ export function getDivisionalSignIndex(longitudeDeg, division) {
       return (start + part) % 12;
     }
 
-    case "D30": { // Trimshamsha (Odd: Mars 5°, Sat 5°, Jup 8°, Merc 7°, Ven 5°; Even reversed)
+    case "D30": { // Trimshamsha (BPHS Ch. 6 v. 27-28 — Odd: Mars 5° Aries, Sat 5° Aquarius, Jup 8° Sagittarius, Merc 7° Gemini, Ven 5° Libra; Even reversed)
       if (isOdd) {
-        if (degInSign < 5) return 0; // Aries (Mars)
+        if (degInSign < 5) return 0;   // Aries (Mars)
         if (degInSign < 10) return 10; // Aquarius (Saturn)
-        if (degInSign < 18) return 8; // Sagittarius (Jupiter)
-        if (degInSign < 25) return 2; // Gemini (Mercury)
-        return 1; // Taurus (Venus)
+        if (degInSign < 18) return 8;  // Sagittarius (Jupiter)
+        if (degInSign < 25) return 2;  // Gemini (Mercury)
+        return 6;                      // Libra (Venus)
       } else {
-        if (degInSign < 5) return 1; // Taurus (Venus)
-        if (degInSign < 12) return 5; // Virgo (Mercury)
+        if (degInSign < 5) return 1;   // Taurus (Venus)
+        if (degInSign < 12) return 5;  // Virgo (Mercury)
         if (degInSign < 20) return 11; // Pisces (Jupiter)
-        if (degInSign < 25) return 9; // Capricorn (Saturn)
-        return 7; // Scorpio (Mars)
+        if (degInSign < 25) return 9;  // Capricorn (Saturn)
+        return 7;                      // Scorpio (Mars)
       }
     }
 

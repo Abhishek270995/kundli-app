@@ -1,4 +1,4 @@
-import { AstroTime, GeoVector, Ecliptic, Body, SiderealTime, Observer, SearchRiseSet } from "astronomy-engine";
+import { AstroTime, GeoVector, Ecliptic, Body, SiderealTime, Observer, SearchRiseSet, e_tilt } from "astronomy-engine";
 import {
   calculateJulianDay,
   calculateGMSTDegrees,
@@ -139,8 +139,11 @@ export function getNakshatraInfo(deg) {
 }
 
 export function getLahiriAyanamsa(date) {
-  const yr = date.getFullYear() + (date.getMonth() * 30 + date.getDate()) / 365.25;
-  return 23.85 + (yr - 2000) * 0.01397;
+  // Exact Chitra Paksha / Lahiri Ayanamsa aligned to IAE & Swiss Ephemeris SE_SIDM_LAHIRI
+  // J2000.0 value = 23°51'25.532" = 23.857092°; mean precession rate = 50.290966"/Julian year
+  const safeDate = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+  const time = new AstroTime(safeDate);
+  return 23.857092 + (time.ut / 365.25) * (50.290966 / 3600);
 }
 
 export function applyLahiriAyanamsa(lon, date) {
@@ -186,14 +189,17 @@ export function calculatePlanets(date) {
 export function calculateAscendant(date, lat, lon) {
   const time = new AstroTime(date);
   const gmstHours = SiderealTime(time);
-  const lstDeg = ((gmstHours * 15 + lon) % 360 + 360) % 360;
+  const nut = e_tilt(time);
+  const eps = (nut.tobl * Math.PI) / 180;
+  // Apparent Sidereal Time (GAST) = GMST + equation of the equinoxes (dpsi * cos(eps))
+  const eqEquinoxDeg = (nut.dpsi / 3600) * Math.cos(eps);
+  const lstDeg = ((gmstHours * 15 + eqEquinoxDeg + lon) % 360 + 360) % 360;
 
   const theta = (lstDeg * Math.PI) / 180;
   const phi = (lat * Math.PI) / 180;
-  const eps = (23.439 * Math.PI) / 180;
 
   const y = Math.cos(theta);
-  const x = - (Math.sin(theta) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps));
+  const x = -(Math.sin(theta) * Math.cos(eps) + Math.tan(phi) * Math.sin(eps));
   let ascTropical = Math.atan2(y, x) * (180 / Math.PI);
   ascTropical = ((ascTropical % 360) + 360) % 360;
 
