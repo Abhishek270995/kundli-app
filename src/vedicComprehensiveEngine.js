@@ -14,6 +14,7 @@
  * 10. Interpretation & Report Engine Synthesizer
  */
 
+import { Observer, SearchRiseSet, Body } from "astronomy-engine";
 import { SIGNS, NAKSHATRAS, TITHIS_EN, TITHIS_HI, YOGAS_LIST, getSignIndex, calculatePlanets, getNakshatraInfo } from "./jyotishEngine.js";
 
 /* -------------------------------------------------------------
@@ -71,42 +72,64 @@ export function formatDMS(deg) {
 /**
  * Calculates Sunrise and Sunset for given date, latitude, and longitude
  */
+/**
+ * Calculates exact astronomical Sunrise and Sunset for given date, latitude, and longitude
+ * via astronomy-engine (includes atmospheric refraction & equation of time).
+ */
 export function calculateBirthSunriseSunset(date, lat, lon) {
-  const dayOfYear = Math.floor((date - new Date(date.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
-  const rad = Math.PI / 180;
-  
-  // Approximate solar declination
-  const declination = 23.45 * Math.sin(rad * (360 / 365) * (dayOfYear - 81));
-  
-  // Hour angle for sunrise/sunset
-  const latRad = lat * rad;
-  const decRad = declination * rad;
-  let cosH = -Math.tan(latRad) * Math.tan(decRad);
-  cosH = Math.max(-1, Math.min(1, cosH));
-  const hHours = Math.acos(cosH) / (15 * rad);
-  
-  // Solar noon approx (UTC + lon/15)
-  // Assuming standard Indian timezone UTC+5:30 (82.5°E) or generic timezone from lon
-  const tzOffsetHours = (date.getTimezoneOffset() ? -date.getTimezoneOffset() / 60 : 5.5);
-  const solarNoonHours = 12 + (tzOffsetHours - lon / 15);
-  
-  let sunriseMinutes = Math.round((solarNoonHours - hHours) * 60);
-  let sunsetMinutes = Math.round((solarNoonHours + hHours) * 60);
+  const safeDate = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
+  const safeLat = Number(lat) || 28.6139;
+  const safeLon = Number(lon) || 77.2090;
 
-  if (sunriseMinutes < 0) sunriseMinutes += 1440;
-  if (sunsetMinutes >= 1440) sunsetMinutes -= 1440;
+  // Format date in IST (standard reference for Indian birth charts) or fallback local offset
+  const tzName = "Asia/Kolkata";
+  const istDateStr = safeDate.toLocaleDateString("en-CA", { timeZone: tzName });
+  const dayStartIST = new Date(`${istDateStr}T00:00:00+05:30`);
+  const observer = new Observer(safeLat, safeLon, 0);
+
+  const toISTMins = (ev) => {
+    if (!ev || !ev.date) return null;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tzName,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(ev.date);
+    const hh = parseInt(parts.find(p => p.type === "hour")?.value || "0", 10) % 24;
+    const mm = parseInt(parts.find(p => p.type === "minute")?.value || "0", 10);
+    return hh * 60 + mm;
+  };
+
+  let srEvent = null;
+  let ssEvent = null;
+  try {
+    srEvent = SearchRiseSet(Body.Sun, observer, +1, dayStartIST, 1);
+    ssEvent = SearchRiseSet(Body.Sun, observer, -1, dayStartIST, 1);
+  } catch (e) {}
+
+  let sunriseMinutes = toISTMins(srEvent);
+  let sunsetMinutes = toISTMins(ssEvent);
+
+  // Fallback only if polar / invalid coordinates
+  if (sunriseMinutes === null) sunriseMinutes = 390;
+  if (sunsetMinutes === null) sunsetMinutes = 1080;
 
   const formatMins = (m) => {
-    const hh = Math.floor(m / 60) % 24;
-    const mm = m % 60;
+    const norm = ((m % 1440) + 1440) % 1440;
+    const hh = Math.floor(norm / 60);
+    const mm = norm % 60;
     const period = hh >= 12 ? "PM" : "AM";
     const displayH = hh % 12 === 0 ? 12 : hh % 12;
     return `${displayH}:${mm < 10 ? "0" : ""}${mm} ${period}`;
   };
 
-  const dayDurationMins = sunsetMinutes - sunriseMinutes;
+  const dayDurationMins = sunsetMinutes >= sunriseMinutes
+    ? sunsetMinutes - sunriseMinutes
+    : sunsetMinutes + 1440 - sunriseMinutes;
   const nightDurationMins = 1440 - dayDurationMins;
   const ghatis = (dayDurationMins / 24).toFixed(1);
+
+  const birthMins = safeDate.getHours() * 60 + safeDate.getMinutes();
 
   return {
     sunriseMins: sunriseMinutes,
@@ -115,7 +138,7 @@ export function calculateBirthSunriseSunset(date, lat, lon) {
     sunsetStr: formatMins(sunsetMinutes),
     dayLength: `${Math.floor(dayDurationMins / 60)}h ${dayDurationMins % 60}m (${ghatis} Ghatis)`,
     nightLength: `${Math.floor(nightDurationMins / 60)}h ${nightDurationMins % 60}m`,
-    isDayBirth: (date.getHours() * 60 + date.getMinutes()) >= sunriseMinutes && (date.getHours() * 60 + date.getMinutes()) < sunsetMinutes
+    isDayBirth: birthMins >= sunriseMinutes && birthMins < sunsetMinutes
   };
 }
 
