@@ -1,4 +1,4 @@
-import { AstroTime, GeoVector, Ecliptic, Body, SiderealTime } from "astronomy-engine";
+import { AstroTime, GeoVector, Ecliptic, Body, SiderealTime, Observer, SearchRiseSet } from "astronomy-engine";
 import {
   calculateJulianDay,
   calculateGMSTDegrees,
@@ -2458,7 +2458,7 @@ export function calculateDailyPanchang({ dateStr, lat = 28.6139, lon = 77.2090, 
   const sunSign = SIGNS[sunSignIdx];
   const moonSign = SIGNS[moonSignIdx];
 
-  const masaIdx = (sunSignIdx + 11) % 12;
+  const masaIdx = (sunSignIdx + (tithiIndex >= 15 ? 1 : 0)) % 12;
   const masa = HINDU_MASAS[masaIdx];
 
   // Ritu (Season)
@@ -2472,9 +2472,37 @@ export function calculateDailyPanchang({ dateStr, lat = 28.6139, lon = 77.2090, 
   ];
   const ritu = RITUS[Math.floor(sunSignIdx / 2) % 6];
 
-  // 7. Sun & Moon Timings (Standardized local solar time model)
-  const sunriseBaseMinutes = 360 + Math.round(Math.sin((targetDate.getMonth() - 2) * Math.PI / 6) * 35);
-  const sunsetBaseMinutes = 1110 - Math.round(Math.sin((targetDate.getMonth() - 2) * Math.PI / 6) * 35);
+  // 7. Sun & Moon Timings (Exact astronomical rise/set via astronomy-engine in IST for the selected city)
+  const istDateStr = dateStr || new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const dayStartIST = new Date(`${istDateStr}T00:00:00+05:30`);
+  const observer = new Observer(Number(lat) || 28.6139, Number(lon) || 77.2090, 0);
+
+  const toISTMinutes = (ev) => {
+    if (!ev || !ev.date) return null;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(ev.date);
+    const hh = parseInt(parts.find(p => p.type === "hour")?.value || "0", 10) % 24;
+    const mm = parseInt(parts.find(p => p.type === "minute")?.value || "0", 10);
+    return hh * 60 + mm;
+  };
+
+  let srEvent = null;
+  let ssEvent = null;
+  let mrEvent = null;
+  let msEvent = null;
+  try {
+    srEvent = SearchRiseSet(Body.Sun, observer, +1, dayStartIST, 1);
+    ssEvent = SearchRiseSet(Body.Sun, observer, -1, dayStartIST, 1);
+    mrEvent = SearchRiseSet(Body.Moon, observer, +1, dayStartIST, 1);
+    msEvent = SearchRiseSet(Body.Moon, observer, -1, dayStartIST, 1);
+  } catch (e) {}
+
+  const sunriseBaseMinutes = toISTMinutes(srEvent) ?? 390;
+  const sunsetBaseMinutes = toISTMinutes(ssEvent) ?? 1080;
 
   const formatMinutes = (totalMins) => {
     const norm = (totalMins + 1440) % 1440;
@@ -2487,8 +2515,10 @@ export function calculateDailyPanchang({ dateStr, lat = 28.6139, lon = 77.2090, 
 
   const sunrise = formatMinutes(sunriseBaseMinutes);
   const sunset = formatMinutes(sunsetBaseMinutes);
-  const moonrise = formatMinutes(sunriseBaseMinutes + (tithiIndex * 48) % 1440);
-  const moonset = formatMinutes(sunsetBaseMinutes + (tithiIndex * 48) % 1440);
+  const mrMins = toISTMinutes(mrEvent);
+  const msMins = toISTMinutes(msEvent);
+  const moonrise = mrMins !== null ? formatMinutes(mrMins) : (isHi ? "अस्त / नहीं" : "No rise today");
+  const moonset = msMins !== null ? formatMinutes(msMins) : (isHi ? "उदय / नहीं" : "No set today");
 
   const dayLengthMins = sunsetBaseMinutes - sunriseBaseMinutes;
   const partMins = dayLengthMins / 8;
