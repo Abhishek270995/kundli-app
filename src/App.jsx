@@ -1682,6 +1682,32 @@ export default function App() {
     } catch (e) {}
   };
 
+  const handleToggleNodeType = (nextType) => {
+    const clean = nextType === "true" ? "true" : "mean";
+    setNodeType(clean);
+    try {
+      localStorage.setItem("jyotish_node_type", clean);
+    } catch (e) {}
+    if (result) {
+      try {
+        const refreshed = generateVedicKundliData({
+          name: result.name || form.name || "Native",
+          gender: result.gender || form.gender || "male",
+          dob: result.dob || form.dob,
+          tob: result.tob || form.tob,
+          pob: result.pob || form.pob,
+          lat: result.astronomicalSummary?.latitude ?? lastCoords?.lat ?? 26.8467,
+          lon: result.astronomicalSummary?.longitude ?? lastCoords?.lon ?? 80.9462,
+          lang,
+          nodeType: clean
+        });
+        setResult(refreshed);
+      } catch (e) {
+        console.error("Failed to switch Rahu/Ketu node type:", e);
+      }
+    }
+  };
+
   const handleSelectTab = (tabId) => {
     setTab(tabId);
     if (tabId === "marriageTiming" && !unlockedMarriageReport && !isAdmin) {
@@ -1699,6 +1725,13 @@ export default function App() {
     }, 50);
   };
   const [chartStyle, setChartStyle] = useState("north");
+  const [nodeType, setNodeType] = useState(() => {
+    try {
+      return localStorage.getItem("jyotish_node_type") === "true" ? "true" : "mean";
+    } catch (e) {
+      return "mean";
+    }
+  });
   const [selectedDivisionalChart, setSelectedDivisionalChart] = useState("D1");
   const [akScheme, setAkScheme] = useState("7-planet");
   const [drishtiMode, setDrishtiMode] = useState("full");
@@ -1818,7 +1851,8 @@ export default function App() {
         pob: sampleData.pob,
         lat,
         lon,
-        lang
+        lang,
+        nodeType
       });
 
       setResult(resData);
@@ -2736,7 +2770,8 @@ export default function App() {
         pob: form.pob,
         lat,
         lon,
-        lang
+        lang,
+        nodeType
       });
 
       setResult(resData);
@@ -6607,19 +6642,42 @@ export default function App() {
                     )}
                   </div>
 
-                  <div style={{ display: "flex", background: "rgba(11, 8, 25, 0.7)", border: "1px solid rgba(212, 175, 55, 0.3)", borderRadius: 20, padding: 3 }}>
-                    <button
-                      onClick={() => setChartStyle("north")}
-                      style={{ background: chartStyle === "north" ? "rgba(245, 158, 11, 0.25)" : "transparent", border: "none", color: chartStyle === "north" ? "#FDE68A" : "rgba(241, 231, 208, 0.75)", padding: "7px 14px", borderRadius: 16, fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                    <div style={{ display: "flex", background: "rgba(11, 8, 25, 0.7)", border: "1px solid rgba(212, 175, 55, 0.3)", borderRadius: 20, padding: 3 }}>
+                      <button
+                        onClick={() => setChartStyle("north")}
+                        style={{ background: chartStyle === "north" ? "rgba(245, 158, 11, 0.25)" : "transparent", border: "none", color: chartStyle === "north" ? "#FDE68A" : "rgba(241, 231, 208, 0.75)", padding: "7px 14px", borderRadius: 16, fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                      >
+                        {t.chartStyleNorth}
+                      </button>
+                      <button
+                        onClick={() => setChartStyle("south")}
+                        style={{ background: chartStyle === "south" ? "rgba(245, 158, 11, 0.25)" : "transparent", border: "none", color: chartStyle === "south" ? "#FDE68A" : "rgba(241, 231, 208, 0.75)", padding: "7px 14px", borderRadius: 16, fontSize: 13, fontWeight: 700, cursor: "pointer" }}
+                      >
+                        {t.chartStyleSouth}
+                      </button>
+                    </div>
+
+                    {/* Mean Node vs True Node Toggle (Rahu / Ketu) */}
+                    <div
+                      title={hi ? "राहु/केतु गणना: मीन नोड (AstroSage डिफ़ॉल्ट) बनाम ट्रू नोड (Jagannatha Hora डिफ़ॉल्ट)" : "Rahu/Ketu calculation: Mean Node (AstroSage default) vs True Node (Jagannatha Hora default)"}
+                      style={{ display: "flex", background: "rgba(11, 8, 25, 0.7)", border: "1px solid rgba(96, 165, 250, 0.35)", borderRadius: 20, padding: 3 }}
                     >
-                      {t.chartStyleNorth}
-                    </button>
-                    <button
-                      onClick={() => setChartStyle("south")}
-                      style={{ background: chartStyle === "south" ? "rgba(245, 158, 11, 0.25)" : "transparent", border: "none", color: chartStyle === "south" ? "#FDE68A" : "rgba(241, 231, 208, 0.75)", padding: "7px 14px", borderRadius: 16, fontSize: 13, fontWeight: 700, cursor: "pointer" }}
-                    >
-                      {t.chartStyleSouth}
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleNodeType("mean")}
+                        style={{ background: nodeType === "mean" ? "rgba(59, 130, 246, 0.28)" : "transparent", border: "none", color: nodeType === "mean" ? "#BFDBFE" : "rgba(241, 231, 208, 0.72)", padding: "6px 12px", borderRadius: 16, fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                      >
+                        {hi ? "मीन नोड (Ra/Ke)" : "Mean Node"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleNodeType("true")}
+                        style={{ background: nodeType === "true" ? "rgba(59, 130, 246, 0.28)" : "transparent", border: "none", color: nodeType === "true" ? "#BFDBFE" : "rgba(241, 231, 208, 0.72)", padding: "6px 12px", borderRadius: 16, fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                      >
+                        {hi ? "ट्रू नोड (Ra/Ke)" : "True Node"}
+                      </button>
+                    </div>
                   </div>
                 </div>
 

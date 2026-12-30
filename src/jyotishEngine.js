@@ -151,7 +151,7 @@ export function applyLahiriAyanamsa(lon, date) {
   return ((lon - ayanamsa) % 360 + 360) % 360;
 }
 
-export function calculatePlanets(date) {
+export function calculatePlanets(date, nodeType = "mean") {
   const time = new AstroTime(date);
   const bodies = {
     Sun: Body.Sun,
@@ -173,11 +173,25 @@ export function calculatePlanets(date) {
 
   const d = time.ut;
   const T = d / 36525.0;
-  let rahuMean = 125.04452 - 1934.136261 * T + 0.0020708 * T * T + (T * T * T) / 450000;
-  rahuMean = ((rahuMean % 360) + 360) % 360;
+  let rahuLon = 125.04452 - 1934.136261 * T + 0.0020708 * T * T + (T * T * T) / 450000;
+  if (nodeType === "true") {
+    // Meeus Ch. 47 / Swiss Ephemeris osculating True Node perturbation
+    const D = ((297.85036 + 445267.111480 * T) * Math.PI) / 180;
+    const M = ((357.52772 + 35999.050340 * T) * Math.PI) / 180;
+    const Mp = ((134.96298 + 477198.867398 * T) * Math.PI) / 180;
+    const F = ((93.27191 + 483202.017538 * T) * Math.PI) / 180;
+    const corr =
+      -1.4979 * Math.sin(2 * (D - F))
+      - 0.1500 * Math.sin(M)
+      - 0.1226 * Math.sin(2 * D)
+      + 0.1176 * Math.sin(2 * F)
+      - 0.0801 * Math.sin(2 * (Mp - F));
+    rahuLon += corr;
+  }
+  rahuLon = ((rahuLon % 360) + 360) % 360;
 
   const ayanamsa = getLahiriAyanamsa(date);
-  const siderealRahu = ((rahuMean - ayanamsa) % 360 + 360) % 360;
+  const siderealRahu = ((rahuLon - ayanamsa) % 360 + 360) % 360;
   const siderealKetu = (siderealRahu + 180) % 360;
 
   planets["Rahu"] = siderealRahu;
@@ -847,7 +861,7 @@ export function generateAnnualTransitReport({ name, ascSignName, moonSignName, l
 /* -------------------------------------------------------------
    COMPLETE VEDIC ANALYSIS GENERATOR
 ------------------------------------------------------------- */
-export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, lat, lon, lang = "en" }) {
+export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, lat, lon, lang = "en", nodeType = "mean" }) {
   let birthDate;
   if (dob.includes("T")) {
     birthDate = new Date(dob);
@@ -863,7 +877,7 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
   const validLat = Number.isFinite(lat) ? lat : 26.8467;
   const validLon = Number.isFinite(lon) ? lon : 80.9462;
 
-  const planets = calculatePlanets(birthDate);
+  const planets = calculatePlanets(birthDate, nodeType);
   const ascDeg = calculateAscendant(birthDate, validLat, validLon);
 
   const ascSignIdx = getSignIndex(ascDeg);
@@ -1439,7 +1453,8 @@ export function generateVedicKundliData({ name, gender = "male", dob, tob, pob, 
     liveTransits,
     atmakaraka,
     drishtiAnalysis,
-    kundliSynthesis
+    kundliSynthesis,
+    nodeType
   };
 }
 
